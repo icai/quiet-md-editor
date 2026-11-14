@@ -13,6 +13,8 @@ use std::rc::Rc;
 
 /// PAGE_MAIN_PADDING: the page's minimum side margin.
 const PAD: f32 = 66.;
+/// 嵌入宿主时宿主已经给了内边距，这里只留拖拽手柄需要的宽度。
+const PAD_EMBEDDED: f32 = 12.;
 /// CATALOGUE_MAX_UNFOLD_WIDTH.
 const UNFOLD: f32 = 236.5;
 /// EDITOR_MIN_EXTRUDING_WIDTH: the narrowest text column beside a pinned catalogue.
@@ -55,8 +57,11 @@ pub struct PageLayout {
 }
 
 pub fn page_layout(o: f32, max: Option<f32>, has_cat: bool, pinned: bool) -> PageLayout {
+    // 嵌入宿主的窄栏里，66px 的页边距会再叠一层宿主内边距，正文被挤成一条；
+    // 收窄到只够放手柄的宽度。
+    let pad = if crate::settings::embedded() { PAD_EMBEDDED } else { PAD };
     let centered = |cat| {
-        let m = max.map_or(PAD, |w| ((o - w) / 2.).max(PAD));
+        let m = max.map_or(pad, |w| ((o - w) / 2.).max(pad));
         PageLayout { ml: m, mr: m, content: o - 2. * m, cat }
     };
     if !has_cat {
@@ -65,24 +70,24 @@ pub fn page_layout(o: f32, max: Option<f32>, has_cat: bool, pinned: bool) -> Pag
     if !pinned {
         return centered(CatMode::Unpinned);
     }
-    if o < RESPONSE_MIN + PAD + EDITOR_MIN + PAD {
+    if o < RESPONSE_MIN + pad + EDITOR_MIN + pad {
         return centered(CatMode::Forced);
     }
     let (ml, mr) = match max {
-        None => (UNFOLD + PAD, PAD),
-        Some(w) if o - PAD >= UNFOLD + PAD + EDITOR_MIN => {
-            let a = (o - UNFOLD - PAD).min(w);
+        None => (UNFOLD + pad, pad),
+        Some(w) if o - pad >= UNFOLD + pad + EDITOR_MIN => {
+            let a = (o - UNFOLD - pad).min(w);
             let l = o - a;
-            if l / 2. < UNFOLD + PAD {
+            if l / 2. < UNFOLD + pad {
                 let l = l - UNFOLD;
-                (UNFOLD + (l / 2.).max(PAD), (l / 2.).max(PAD))
+                (UNFOLD + (l / 2.).max(pad), (l / 2.).max(pad))
             } else {
                 (l / 2., l / 2.)
             }
         }
-        Some(_) => (o - EDITOR_MIN - PAD, PAD),
+        Some(_) => (o - EDITOR_MIN - pad, pad),
     };
-    PageLayout { ml, mr, content: o - ml - mr, cat: CatMode::Pinned(ml - PAD) }
+    PageLayout { ml, mr, content: o - ml - mr, cat: CatMode::Pinned(ml - pad) }
 }
 
 /// One catalogue row.

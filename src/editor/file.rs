@@ -144,7 +144,11 @@ fn clock(t: f64) -> String {
 
 /// The file behind an attachment (cloud tokens have none).
 pub fn local_path(f: &FileBlock) -> Option<PathBuf> {
-    (f.src_kind != "token").then(|| image_path(&f.src)).flatten()
+    if f.src_kind == "token" {
+        return None;
+    }
+    // 宿主接管的附件是相对路径（`attachments/…`），先问宿主的解析器。
+    crate::embed::resolve_asset(&f.src).or_else(|| image_path(&f.src))
 }
 
 #[derive(Clone, PartialEq)]
@@ -272,17 +276,27 @@ pub fn quick_look(p: &Path) {
 fn file_block_from_path(p: &Path) -> Option<Block> {
     let name = p.file_name()?.to_string_lossy().to_string();
     let size = std::fs::metadata(p).ok().filter(|m| m.is_file())?.len();
-    let dir = Store::assets_dir().join("files").join(uuid::Uuid::new_v4().to_string());
-    std::fs::create_dir_all(&dir).ok()?;
-    let dest = dir.join(&name);
-    std::fs::copy(p, &dest).ok()?;
+    let ext = p.extension().and_then(|s| s.to_str()).unwrap_or("bin");
+    // 宿主接管附件时（Reminder：`attachments/`，与 gpui-notion 同一份），
+    // 直接交给宿主入库；Markdown 里只记相对路径。
+    let src = match crate::embed::import_asset(&std::fs::read(p).ok()?, ext, Some(&name)) {
+        Some(Ok(src)) => src,
+        Some(Err(_)) => return None,
+        None => {
+            let dir = Store::assets_dir().join("files").join(uuid::Uuid::new_v4().to_string());
+            std::fs::create_dir_all(&dir).ok()?;
+            let dest = dir.join(&name);
+            std::fs::copy(p, &dest).ok()?;
+            dest.to_string_lossy().into_owned()
+        }
+    };
     let view = match preview_of(&name) {
         Some(Kind::Audio) => FileView::Preview,
         Some(Kind::Video) if size < VIDEO_PREVIEW_MAX => FileView::Preview,
         Some(Kind::Pdf | Kind::Word | Kind::Excel | Kind::Ppt) if size < DOC_PREVIEW_MAX => FileView::Preview,
         _ => FileView::Card,
     };
-    let f = FileBlock { src_kind: "path".into(), src: dest.to_string_lossy().to_string(), name, view };
+    let f = FileBlock { src_kind: "path".into(), src, name, view };
     Some(Block::new(BlockKind::File(f), RichText::default()))
 }
 

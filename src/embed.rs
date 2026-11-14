@@ -23,10 +23,66 @@ pub use crate::store::PageWidth;
 /// `root` 是 quiet-md 库的根目录：`preferences.json`、附件（`.assets/`）都放在
 /// 它下面。这里用 [`Store::pin_root_dir`]，**不会**改写独立 Quiet.md 应用的
 /// `library.json`（那是它自己的库位置）。
-pub fn init(root: PathBuf) {
+pub fn init(root: PathBuf, cx: &mut App) {
     let _ = std::fs::create_dir_all(&root);
     Store::pin_root_dir(root);
+    // 嵌入模式：标题 / 封面 / 大页边距由宿主负责，编辑器只画正文。
+    settings::set_embedded(true);
+    // 上游独立 app 在外壳里注册这些；剪掉外壳后必须由嵌入层补上，
+    // 否则退格/删除、方向键、图床解码这些都不生效。
+    crate::input::bind_keys(cx);
+    crate::editor::keymap::bind_keys(cx);
+    crate::editor::image::bind_keys(cx);
+    crate::editor::image::init_pictures(cx);
     settings::load();
+}
+
+/// 宿主想恢复 quiet-md 的独立页面外观时调用（默认 `init` 已置为嵌入）。
+pub fn set_embedded(on: bool) {
+    settings::set_embedded(on);
+    crate::themes::touch();
+}
+
+/// 宿主提供的附件入库函数：`(bytes, ext, name) -> Markdown 相对路径`。
+pub type AssetImport =
+    dyn Fn(&[u8], &str, Option<&str>) -> Result<String, String> + Send + Sync + 'static;
+/// 宿主提供的附件解析函数：Markdown 相对路径 → 本地文件。
+pub type AssetResolve = dyn Fn(&str) -> Option<PathBuf> + Send + Sync + 'static;
+
+static ASSET_IMPORT: std::sync::RwLock<Option<std::sync::Arc<AssetImport>>> =
+    std::sync::RwLock::new(None);
+static ASSET_RESOLVE: std::sync::RwLock<Option<std::sync::Arc<AssetResolve>>> =
+    std::sync::RwLock::new(None);
+
+/// 把附件读写接到宿主的统一实现上（Reminder 用 `attachments/`，两个编辑器共用）。
+///
+/// 设置后 quiet-md 不再往自己的 `.assets` 写图片 / 文件，Markdown 里也只记
+/// 宿主给的相对路径（如 `attachments/<hash>.jpg`）。
+pub fn set_asset_hooks(import: std::sync::Arc<AssetImport>, resolve: std::sync::Arc<AssetResolve>) {
+    *ASSET_IMPORT.write().unwrap_or_else(|e| e.into_inner()) = Some(import);
+    *ASSET_RESOLVE.write().unwrap_or_else(|e| e.into_inner()) = Some(resolve);
+}
+
+/// 宿主是否接管了附件入库。
+pub(crate) fn import_asset(
+    bytes: &[u8],
+    ext: &str,
+    name: Option<&str>,
+) -> Option<Result<String, String>> {
+    ASSET_IMPORT
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .map(|import| import(bytes, ext, name))
+}
+
+/// 宿主是否能解析这个附件路径。
+pub(crate) fn resolve_asset(src: &str) -> Option<PathBuf> {
+    ASSET_RESOLVE
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .and_then(|resolve| resolve(src))
 }
 
 /// 主程序的语言代码（`zh-CN` / `en` / `ja` …）→ quiet-md 的 `Lang`。
@@ -189,7 +245,9 @@ impl Focusable for EditorView {
 }
 
 impl Render for EditorView {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // 上游在窗口根每帧调一次：图床（悬空图片重建、缩放变化）靠它续命。
+        crate::editor::image::frame_drawn(window, cx);
         div().size_full().child(self.editor.clone())
     }
 }

@@ -305,7 +305,7 @@ impl Editor {
                 .flex()
                 // A Markdown file has neither.
                 .when(doc.icon.is_none() && !self.markdown, |d| {
-                    d.child(meta_entry("add-doc-icon", "square-plus", crate::settings::text("quiet_md.add.icon")).on_click(cx.listener(|e, _, window, cx| e.add_doc_icon(window, cx))))
+                    d.child(meta_entry("add-doc-icon", "smile-plus", crate::settings::text("quiet_md.add.icon")).on_click(cx.listener(|e, _, window, cx| e.add_doc_icon(window, cx))))
                 })
                 .when(doc.cover.is_none() && !self.markdown, |d| d.child(meta_entry("add-doc-cover", "image", crate::settings::text("quiet_md.add.cover")).relative()
                     .child({ let bounds = self.cover_ui.edit_bounds.clone(); canvas(move |b, _, _| bounds.set(Some(b)), |_, _, _, _| {}).absolute().inset_0() })

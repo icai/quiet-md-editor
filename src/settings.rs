@@ -18,6 +18,7 @@ use crate::themes;
 // ---- preferences
 
 static FEISHU: AtomicBool = AtomicBool::new(false);
+static EMBEDDED: AtomicBool = AtomicBool::new(false);
 static LANG: AtomicU8 = AtomicU8::new(Lang::En as u8);
 static MOTION_HIGH: AtomicBool = AtomicBool::new(false);
 static PREFS: RwLock<Option<Preferences>> = RwLock::new(None);
@@ -25,6 +26,11 @@ static PREFS: RwLock<Option<Preferences>> = RwLock::new(None);
 /// The active document theme draws blocks the 飞书 way (else Craft's).
 pub fn feishu() -> bool { FEISHU.load(Ordering::Relaxed) }
 pub(crate) fn set_base(feishu: bool) { FEISHU.store(feishu, Ordering::Relaxed); }
+
+/// 嵌入宿主（Reminder 等）：隐藏 quiet-md 自己的页面标题 / 封面，页面边距
+/// 收窄成和宿主容器一致的量级 —— 标题、留白交给宿主画。
+pub fn embedded() -> bool { EMBEDDED.load(Ordering::Relaxed) }
+pub(crate) fn set_embedded(on: bool) { EMBEDDED.store(on, Ordering::Relaxed); }
 /// 界面语言，与主程序 `i18n/` 的 locale 一一对应：文件名就是 `code() + ".json"`。
 ///
 /// `LANG` 里存的是 `#[repr(u8)]` 的编号，因此顺序不能改；新语言只往末尾追加。

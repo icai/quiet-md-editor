@@ -1053,7 +1053,9 @@ impl Editor {
     /// them changed (only those are re-measured; off-screen ones keep their
     /// heights).
     fn sync_items(&mut self, focused: bool, cover_h: f32) {
-        let mut items = vec![Item::Header];
+        // 嵌入宿主时标题 / 封面由宿主画，这里只排正文。
+        let embedded = crate::settings::embedded();
+        let mut items = if embedded { Vec::new() } else { vec![Item::Header] };
         let mut h = FxHasher::default();
         // Every row re-measures when the text column changes width.
         let seed = (self.layout.ml.to_bits(), self.layout.mr.to_bits(), self.column_max().map(f32::to_bits), self.img.generation, crate::themes::generation(), &self.sub_pages, self.links.generation);
@@ -1063,7 +1065,7 @@ impl Editor {
         self.core.doc.icon.is_some().hash(&mut h);
         self.core.doc.cover.as_ref().map(|_| cover_h.to_bits()).hash(&mut h);
         self.info.hidden.hash(&mut h);
-        let mut keys = vec![h.finish()];
+        let mut keys = if embedded { Vec::new() } else { vec![h.finish()] };
         let links = self.links_key();
         // Rows whose look depends on editor state, not the document.
         let mut nonces = self.grid_overrides();
@@ -1073,7 +1075,7 @@ impl Editor {
         // Walking a long document costs ~1.5ms (1M chars): skip it when
         // nothing the rows depend on changed, as on every scrolling frame.
         let mut fh = FxHasher::default();
-        (self.core.generation, seed, keys[0], links, &nonces).hash(&mut fh);
+        (self.core.generation, seed, keys.first().copied().unwrap_or(0), links, &nonces).hash(&mut fh);
         let frame_key = fh.finish();
         if self.items_key == Some(frame_key) {
             return;
@@ -1260,7 +1262,9 @@ impl Editor {
                 .id("below")
                 .w_full()
                 .children(self.refs_list(window, cx))
-                .child(div().h(px(200.)).w_full())
+                // 独立应用留 200px 方便点空白处继续写；嵌入宿主时宿主自己
+                // 有尾部点击区，这里收短，避免详情栏底部一大块空白。
+                .child(div().h(px(if crate::settings::embedded() { 48. } else { 200. })).w_full())
                 .on_mouse_down(MouseButton::Left, cx.listener(Self::on_click_below))
                 .into_any_element(),
         };

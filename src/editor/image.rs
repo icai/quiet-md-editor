@@ -502,6 +502,14 @@ impl ImageUi {
             self.remote.borrow_mut().entry(src.to_string()).or_insert(Remote::Queued);
             return Src::Pending;
         }
+        // 宿主接管的附件（相对路径）优先；其余仍走 quiet-md 自己的库。
+        if let Some(p) = crate::embed::resolve_asset(src) {
+            return if self.dims.borrow().contains_key(&p) || p.exists() {
+                Src::Local(p)
+            } else {
+                Src::Missing
+            };
+        }
         match image_path(src) {
             Some(p) if self.dims.borrow().contains_key(&p) || p.exists() => Src::Local(p),
             Some(_) => Src::Missing,
@@ -2128,22 +2136,24 @@ pub(super) fn clipboard_image_data(img: &gpui::Image) -> Result<(std::borrow::Co
 
 /// `image_block_from` for a file that has a name of its own, which its copy keeps.
 fn image_block_named(bytes: &[u8], ext: &str, name: Option<&str>) -> Result<Block, &'static str> {
-    let path = store_image_named(bytes, ext, name)?;
+    validate_image(bytes, ext)?;
+    // 宿主接管附件读写时，不落 quiet-md 自己的 `.assets`：
+    // Markdown 里只写宿主给的相对路径（Reminder 是 `attachments/<hash>.<ext>`）。
+    let src = match crate::embed::import_asset(bytes, ext, name) {
+        Some(Ok(src)) => src,
+        Some(Err(_)) => return Err(BAD_FORMAT),
+        None => store_image_named(bytes, ext, name)?.to_string_lossy().into_owned(),
+    };
     let mut b = Block::new(
-        BlockKind::Image { src_kind: "src".into(), src: path.to_string_lossy().to_string(), width: None, height: None, caption: None, crop: None },
+        BlockKind::Image { src_kind: "src".into(), src, width: None, height: None, caption: None, crop: None },
         RichText::default(),
     );
     b.align = Align::Center;
     Ok(b)
 }
 
-/// Checks picked or pasted image bytes and copies them into the assets folder.
-pub(super) fn store_image(bytes: &[u8], ext: &str) -> Result<PathBuf, &'static str> { store_image_named(bytes, ext, None) }
-
-/// `store_image`; an image with a `name` (a picked or dropped file) is kept
-/// as `<8 hex>-<name>.<ext>`, so its name survives in the library and in the
-/// copy beside a Markdown file. A pasted one is just `<uuid>.<ext>`.
-fn store_image_named(bytes: &[u8], ext: &str, name: Option<&str>) -> Result<PathBuf, &'static str> {
+/// 图片格式 / 体积 / 像素校验（落盘前统一挡一次）。
+fn validate_image(bytes: &[u8], ext: &str) -> Result<(), &'static str> {
     let ext = ext.to_ascii_lowercase();
     if !FORMATS.contains(&ext.as_str()) {
         return Err(BAD_FORMAT);
@@ -2156,6 +2166,18 @@ fn store_image_named(bytes: &[u8], ext: &str, name: Option<&str>) -> Result<Path
         .ok()
         .and_then(|r| r.into_dimensions().ok())
         .ok_or(BAD_DIMS)?;
+    Ok(())
+}
+
+/// Checks picked or pasted image bytes and copies them into the assets folder.
+pub(super) fn store_image(bytes: &[u8], ext: &str) -> Result<PathBuf, &'static str> { store_image_named(bytes, ext, None) }
+
+/// `store_image`; an image with a `name` (a picked or dropped file) is kept
+/// as `<8 hex>-<name>.<ext>`, so its name survives in the library and in the
+/// copy beside a Markdown file. A pasted one is just `<uuid>.<ext>`.
+fn store_image_named(bytes: &[u8], ext: &str, name: Option<&str>) -> Result<PathBuf, &'static str> {
+    let ext = ext.to_ascii_lowercase();
+    validate_image(bytes, ext.as_str())?;
     let id = uuid::Uuid::new_v4().to_string();
     let name: Option<String> = name.map(|n| n.chars().map(|c| if matches!(c, '/' | '\\' | ':') || c.is_control() { '_' } else { c }).take(80).collect::<String>())
         .map(|n| n.trim().trim_start_matches('.').to_string()).filter(|n| !n.is_empty());
