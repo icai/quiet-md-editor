@@ -1,46 +1,34 @@
-//! 界面语言包。
+//! 界面语言包（点号键 + 运行期 JSON）。
 //!
-//! 与宿主（Reminder 的 `i18n/`）同一套约定：翻译放在二进制外面，一份语言一个
-//! JSON 文件，运行时读。键是源码里的**中文串**（`tr("中文", "English")` 的 zh
-//! 那半），值是译文；缺键时调用方回落到英文。
+//! 与宿主 `i18n/` 同一套约定：翻译放在二进制外面，一份语言一个 JSON 文件，
+//! 运行时读；缺键时回落到英文，再不行就显示键本身。**不编进二进制** ——
+//! 语言包可以单独发、单独改，重发一个 zip 就够。
 //!
-//! 为什么键是中文：上游 Quiet.md 的文案表就是这么写的，两千多条译文已经按这个
-//! 键对好了；换成点号键等于重翻一遍，收益只是好看。JSON 让语言包可以脱离二进制
-//! 单独维护，这已经达到目的。
+//! 键形如 `quiet_md.update.check`，值就是该语言的文案；中文那份（`zh-CN.json`）
+//! 同时是「键 → 中文原文」的字典。25 份语言包与主程序 `i18n/` 的 locale 同名
+//! （`zh-CN` / `zh-TW` / `de-CH` …），其中 ja/ko/es 是认真翻过的，其余语言先放
+//! 英文底稿，等有人翻再替换。
+//!
+//! 源码里既可以直接写键
+//! （`crate::settings::text("quiet_md.update.check")`），也可以继续写中文原文
+//! （运行时用 `zh-CN.json` 反查出键）—— 后者留给数据驱动的文案：块类型名、
+//! 单位、按钮预设等是从 `fdl_core` 的模型里来的，改不成字面量键。
 //!
 //! 查找顺序（靠前的优先）：
 //! 1. `QUIET_MD_I18N_DIR` 环境变量（测试 / 临时语言包）
-//! 2. `<.app>/Contents/Resources/i18n/quiet-md`（打包后；`scripts/bundle.sh` /
-//!    `packaging/macos/build-rust.sh` / `scripts/watch-dev.sh` 会拷进去）
+//! 2. `<.app>/Contents/Resources/i18n/quiet-md`（打包后；三条打包脚本都会拷）
 //! 3. 仓库里的 `crates/quiet-md-editor/src/i18n`（`cargo run` / 开发树）
-//! 4. 编进二进制的同一份 JSON（兜底：裸二进制、语言包缺失时仍然有译文）
 //!
-//! 放到 `quiet-md/` 二级目录而不是和主 i18n 混放，是为了两边各自升级、互不覆盖：
-//! 主 i18n 的文件名是 `<locale>.json`，键是 `nav.today` 这种点号键，和这里的
-//! 中文键不冲突，但文件同名，合并会互相盖掉。
+//! 放到 `quiet-md/` 二级目录而不是和主 i18n 混放：主 i18n 的文件名也是
+//! `<locale>.json`，放在同一层会互相覆盖；二级目录两边各自升级、互不影响。
 use crate::settings::Lang;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-/// `Lang` 对应的文件名（不含扩展名）；中文是键本身，英文在调用处。
-fn code(lang: Lang) -> Option<&'static str> {
-    match lang {
-        Lang::Ja => Some("ja"),
-        Lang::Ko => Some("ko"),
-        Lang::Es => Some("es"),
-        Lang::Zh | Lang::En => None,
-    }
-}
-
-/// 编进二进制的那一份：语言包目录全都不可读时兜底。
-fn embedded(lang: Lang) -> Option<&'static str> {
-    match lang {
-        Lang::Ja => Some(include_str!("i18n/ja.json")),
-        Lang::Ko => Some(include_str!("i18n/ko.json")),
-        Lang::Es => Some(include_str!("i18n/es.json")),
-        Lang::Zh | Lang::En => None,
-    }
+/// `Lang` 对应的文件名（不含扩展名）：与主程序 `i18n/` 的 locale 同名。
+fn code(lang: Lang) -> &'static str {
+    lang.code()
 }
 
 /// 可能存放语言包的目录，靠前的优先。
@@ -58,7 +46,7 @@ fn catalogue_dirs() -> Vec<PathBuf> {
     dirs
 }
 
-/// 一段字符串只留一份 `'static`：表很小（每语言几百条），读一次就够。
+/// 一段字符串只留一份 `'static`：表很小（每语言几百条），进程内只读一次。
 fn intern(s: String) -> &'static str {
     Box::leak(s.into_boxed_str())
 }
@@ -74,43 +62,59 @@ fn parse(text: &str) -> HashMap<&'static str, &'static str> {
 }
 
 fn load(lang: Lang) -> HashMap<&'static str, &'static str> {
-    let Some(code) = code(lang) else { return HashMap::new() };
-    let file = format!("{code}.json");
+    let file = format!("{}.json", code(lang));
     for dir in catalogue_dirs() {
         let path = dir.join(&file);
         if let Ok(text) = std::fs::read_to_string(&path) {
             let table = parse(&text);
             if !table.is_empty() {
-                log::info!("quiet-md i18n: {} 来自 {}", code, path.display());
+                log::info!("quiet-md i18n: {} 来自 {}", code(lang), path.display());
                 return table;
             }
         }
     }
-    embedded(lang).map(parse).unwrap_or_default()
+    log::warn!("quiet-md i18n: 没找到 {}，界面回落到原文", code(lang));
+    HashMap::new()
 }
 
 fn table(lang: Lang) -> &'static HashMap<&'static str, &'static str> {
-    static JA: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
-    static KO: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
-    static ES: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
-    match lang {
-        Lang::Ja => JA.get_or_init(|| load(lang)),
-        Lang::Ko => KO.get_or_init(|| load(lang)),
-        Lang::Es => ES.get_or_init(|| load(lang)),
-        Lang::Zh | Lang::En => {
-            static EMPTY: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
-            EMPTY.get_or_init(HashMap::new)
-        }
-    }
+    static TABLES: [OnceLock<HashMap<&'static str, &'static str>>; Lang::COUNT] =
+        [const { OnceLock::new() }; Lang::COUNT];
+    TABLES[lang as usize].get_or_init(|| load(lang))
 }
 
-fn strings(lang: Lang) -> impl Iterator<Item = (&'static str, &'static str)> {
-    table(lang).iter().map(|(k, v)| (*k, *v))
+/// 中文原文 → 键（由 `zh-CN.json` 反推，只建一次）。
+fn reverse() -> &'static HashMap<&'static str, &'static str> {
+    static REVERSE: OnceLock<HashMap<&'static str, &'static str>> = OnceLock::new();
+    REVERSE.get_or_init(|| {
+        table(Lang::Zh)
+            .iter()
+            .map(|(key, zh)| (*zh, *key))
+            .collect()
+    })
 }
 
-/// `lang` 里 `zh` 的译文；没有就 `None`（调用方回落到英文）。
-pub fn get(lang: Lang, zh: &str) -> Option<&'static str> {
-    table(lang).get(zh).copied()
+/// `text` 对应的键：既接受键本身，也接受中文原文。
+fn key_of(text: &str) -> Option<&'static str> {
+    table(Lang::Zh)
+        .get_key_value(text)
+        .map(|(key, _)| *key)
+        .or_else(|| reverse().get(text).copied())
+}
+
+/// `text`（键或中文原文）在 `lang` 里的文案；缺了先回落英文，再回落中文。
+pub fn lookup(lang: Lang, text: &str) -> Option<&'static str> {
+    let key = key_of(text)?;
+    table(lang)
+        .get(key)
+        .copied()
+        .or_else(|| table(Lang::En).get(key).copied())
+        .or_else(|| table(Lang::Zh).get(key).copied())
+}
+
+/// 当前语言下键的文案（键必须是字面量）。
+pub fn t(key: &'static str) -> &'static str {
+    lookup(crate::settings::lang(), key).unwrap_or(key)
 }
 
 /// `text` was formatted from the Chinese `template`: read its values back
@@ -118,15 +122,16 @@ pub fn get(lang: Lang, zh: &str) -> Option<&'static str> {
 /// names a placeholder as the template does — `{n}`, or `{}` / `{0}` `{1}` …
 /// for the unnamed ones in order; format specs only apply in the template.
 pub fn refill(lang: Lang, template: &str, text: &str) -> Option<String> {
-    let target = get(lang, template)?;
+    let target = lookup(lang, template)?;
     fill(target, &read_back(template, text)?)
 }
 
 /// `refill` against every template of `lang` (core diagnostics arrive already formatted).
 pub fn refill_any(lang: Lang, text: &str) -> Option<String> {
-    strings(lang)
-        .filter(|(zh, _)| zh.contains('{'))
-        .find_map(|(zh, _)| refill(lang, zh, text))
+    table(Lang::Zh)
+        .values()
+        .filter(|zh| zh.contains('{'))
+        .find_map(|zh| refill(lang, zh, text))
 }
 
 #[derive(Debug, PartialEq)]
@@ -244,27 +249,51 @@ mod tests {
         assert_eq!(pieces("{{x}} {}").unwrap(), vec![Piece::Lit("{x} ".into()), Piece::Arg("0".into())]);
     }
 
-    /// A placeholder the Chinese template doesn't have would make the
-    /// translation fall back to English every time.
+    /// 译文只能用中文模板里有的占位符，否则每次都会回落到英文。
     #[test]
     fn translations_only_use_their_templates_placeholders() {
-        for lang in Lang::ALL {
-            for (zh, tr) in strings(lang) {
-                let keys = |s: &str| -> Vec<String> { pieces(s).unwrap_or_else(|| panic!("bad template {s:?}")).into_iter().filter_map(|p| match p { Piece::Arg(k) => Some(k), Piece::Lit(_) => None }).collect() };
-                let have = keys(zh);
-                for key in keys(tr) {
-                    assert!(have.contains(&key), "{lang:?} {tr:?} uses {{{key}}}, which {zh:?} lacks");
+        let keys = |s: &str| -> Vec<String> {
+            pieces(s)
+                .unwrap_or_else(|| panic!("bad template {s:?}"))
+                .into_iter()
+                .filter_map(|p| match p {
+                    Piece::Arg(k) => Some(k),
+                    Piece::Lit(_) => None,
+                })
+                .collect()
+        };
+        for (key, zh) in table(Lang::Zh) {
+            let have = keys(zh);
+            for lang in Lang::ALL {
+                let Some(tr) = table(lang).get(key) else { continue };
+                for placeholder in keys(tr) {
+                    assert!(
+                        have.contains(&placeholder),
+                        "{lang:?} {key} uses {{{placeholder}}}, which the Chinese template lacks"
+                    );
                 }
             }
         }
     }
 
-    /// 每个语言包都得能读出来（磁盘文件或编进二进制的那份）。
+    /// 五个语言包都要能读出来，且键集合一致。
     #[test]
     fn language_packs_load() {
-        for lang in [Lang::Ja, Lang::Ko, Lang::Es] {
-            assert!(!table(lang).is_empty(), "{lang:?} 语言包为空");
-            assert!(get(lang, "设置…").is_some(), "{lang:?} 缺少「设置…」");
+        let zh = table(Lang::Zh);
+        assert!(!zh.is_empty(), "zh 语言包为空");
+        for lang in Lang::ALL {
+            assert_eq!(table(lang).len(), zh.len(), "{lang:?} 的键数量与 zh 不一致");
         }
+    }
+
+    /// 源码里两种写法都要能查到：直接给键，或给中文原文。
+    #[test]
+    fn keys_and_chinese_resolve_alike() {
+        let (key, zh_text) = table(Lang::Zh).iter().next().map(|(k, v)| (*k, *v)).unwrap();
+        assert_eq!(lookup(Lang::Zh, key), Some(zh_text), "键要能查到中文");
+        assert_eq!(lookup(Lang::Zh, zh_text), Some(zh_text), "中文原文要能查到自己");
+        let ja = table(Lang::Ja).get(key).copied().unwrap();
+        assert_eq!(lookup(Lang::Ja, key), Some(ja));
+        assert_eq!(lookup(Lang::Ja, zh_text), Some(ja), "中文原文要能反查到译文");
     }
 }

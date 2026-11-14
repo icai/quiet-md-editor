@@ -6,7 +6,6 @@
 
 use gpui::*;
 use gpui::prelude::FluentBuilder;
-use crate::settings::tr;
 use std::collections::BTreeMap;
 
 pub struct Shortcuts { base: Vec<KeyBinding>, custom: BTreeMap<String, String> }
@@ -26,58 +25,11 @@ fn saved(id: &str) -> Option<String> {
 fn is_global(id: &str) -> bool { id == "global" || id == LAST_ID }
 pub fn init(cx: &mut App) {
     let base = cx.key_bindings().borrow().bindings().cloned().collect::<Vec<_>>();
-    #[cfg(not(target_os = "macos"))]
-    let base = base.into_iter().filter_map(pc_binding).collect();
     let custom = std::fs::read(path()).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
     cx.set_global(Shortcuts { base, custom });
     rebuild(cx);
 }
 
-#[cfg(any(test, not(target_os = "macos")))]
-fn pc_binding(binding: KeyBinding) -> Option<KeyBinding> {
-    let keys = binding.keystrokes().iter().map(|k| k.unparse().replace("win-", "cmd-").replace("super-", "cmd-")).collect::<Vec<_>>().join(" ");
-    // Cocoa's control-key navigation conflicts with PC editing shortcuts.
-    if matches!(keys.as_str(), "ctrl-a" | "ctrl-b" | "ctrl-d" | "ctrl-e" | "ctrl-f" | "ctrl-h" | "ctrl-n" | "ctrl-p" | "ctrl-backspace") { return None; }
-    // Ctrl+Backspace deletes a word on PC platforms; do not override it with macOS line deletion.
-    if keys == "cmd-backspace" { return None; }
-    let keys = if binding.action().name().ends_with("::InlineCode") { "ctrl-shift-c".to_string() } else { keys.split(' ').map(|key| match key {
-        "cmd-left" => "home".into(), "cmd-right" => "end".into(),
-        "cmd-shift-left" => "shift-home".into(), "cmd-shift-right" => "shift-end".into(),
-        "cmd-up" => "ctrl-home".into(), "cmd-down" => "ctrl-end".into(),
-        "cmd-shift-up" => "ctrl-shift-home".into(), "cmd-shift-down" => "ctrl-shift-end".into(),
-        "alt-left" | "alt-right" | "alt-shift-left" | "alt-shift-right" | "alt-backspace" | "alt-delete" => key.replacen("alt-", "ctrl-", 1),
-        _ => key.replace("cmd-", "ctrl-"),
-    }).collect::<Vec<String>>().join(" ") };
-    KeyBinding::load(&keys, binding.action().boxed_clone(), binding.predicate(), false, binding.action_input(), &DummyKeyboardMapper).ok()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::pc_binding;
-    use gpui::KeyBinding;
-    #[test]
-    fn pc_word_deletion_has_no_line_deletion_collision() {
-        use crate::editor::keymap::{DeleteWordBack, DeleteWordForward, DeleteToLineStart, Backspace};
-        for (binding, expected) in [
-            (KeyBinding::new("alt-backspace", DeleteWordBack, Some("Editor")), "ctrl-backspace"),
-            (KeyBinding::new("alt-delete", DeleteWordForward, Some("Editor")), "ctrl-delete"),
-        ] {
-            let mapped = pc_binding(binding).unwrap();
-            assert_eq!(mapped.keystrokes()[0].unparse(), expected);
-        }
-        assert!(pc_binding(KeyBinding::new("cmd-backspace", DeleteToLineStart, Some("Editor"))).is_none());
-        assert!(pc_binding(KeyBinding::new("ctrl-backspace", Backspace, Some("Editor"))).is_none());
-    }
-    #[test]
-    fn copy_and_inline_code_keep_distinct_pc_shortcuts() {
-        use crate::editor::keymap::{Copy, InlineCode};
-        let copy = pc_binding(KeyBinding::new("cmd-c", Copy, Some("Editor"))).unwrap();
-        let code = pc_binding(KeyBinding::new("cmd-ctrl-c", InlineCode, Some("Editor"))).unwrap();
-        assert_eq!(copy.keystrokes().iter().map(|k| k.unparse()).collect::<Vec<_>>(), ["ctrl-c"]);
-        assert_eq!(code.keystrokes().iter().map(|k| k.unparse()).collect::<Vec<_>>(), ["ctrl-shift-c"]);
-        assert_ne!(copy.keystrokes(), code.keystrokes());
-    }
-}
 /// Mac key notation (⌘ ⌥ ⇧ ⌃, "⌘ + Shift + 7") as Windows writes it, the way
 /// `pc_binding` maps the keys: ⌘ is Ctrl, ⌘ ⌃ C (inline code) is
 /// Ctrl+Shift+C, ⌘ with an arrow is Home / End. "⌘ + B" stays spaced
@@ -132,7 +84,7 @@ pub fn windows_keys(s: &str) -> String {
 }
 
 fn first_group_hint() -> &'static str {
-    if cfg!(not(target_os = "macos")) { tr("第一组请包含 Ctrl 或 Alt", "Start with Ctrl or Alt") } else { tr("第一组请包含 ⌘、⌃ 或 ⌥", "Start with ⌘, ⌃ or ⌥") }
+    if cfg!(not(target_os = "macos")) { crate::settings::text("quiet_md.start.with.ctrl.or.alt") } else { crate::settings::text("quiet_md.start.with.or") }
 }
 
 /// A UI label's keys for this platform: `windows_keys` on non-macOS platforms (cached,

@@ -15,8 +15,8 @@
 | `editor/`（30 个文件） | 块模型、排版、交互、块类型（表格/图片/公式/倒计时/文件/提醒/网格/封面…） |
 | `editor_theme` / `themes` / `theme` / `feishu_theme` | 排版与配色 token（quiet-md 的观感来源） |
 | `editor_ui` / `ui` | 菜单、浮层、提示条、图标（见下） |
-| `settings` | 语言枚举 + 文案表 + 偏好读写（`Lang` / `text` / `tr` / `prefs`） |
-| `i18n`（+ `i18n/{ja,ko,es}.json`） | 运行期语言包（中文当键）；查找顺序与打包落点见下 |
+| `settings` | 语言枚举 + 文案入口 + 偏好读写（`Lang` / `text` / `label` / `prefs`） |
+| `i18n`（+ `i18n/<locale>.json`，25 种语言） | 运行期语言包（点号键 `quiet_md.*`）；查找顺序与打包落点见下 |
 | `shortcuts` | 按键提示与绑定重建（`hint` / `pc_binding`） |
 | `input` / `highlight` / `clipboard` / `assets` | 输入法文本域、代码高亮、剪贴板、封面/公式字体资源 |
 | `editor/stats.rs` | 选区字数统计（从上游 `docinfo` 内联） |
@@ -121,20 +121,43 @@ gpui-pre = { path = "../../vendor/gpui-pre" }
 ## 语言包（`src/i18n/`）
 
 上游把 ja/ko/es 三份表写在 `src/l10n/{es,ja,ko}.rs`（每份 700 多行 Rust 数组）。
-现在改成**运行期 JSON**，和宿主 `i18n/` 同一套做法，语言包可以脱离二进制维护：
+现在改成**运行期 JSON + 点号键**，与 gpui-notion 的 `editor.*` 同一套做法，语言包
+可以脱离二进制独立维护：
 
-- 文件：`src/i18n/ja.json` / `ko.json` / `es.json`，扁平对象，**中文串当键**
-  （`{"设置…": "設定…"}`）。保留中文键是因为 2000 多条译文已按它对齐，
-  换成点号键等于重翻一遍，收益只是好看；
+- 文件：`src/i18n/<locale>.json`，**locale 集合与主程序 `i18n/` 完全一致**（25 份：
+  `da / de-CH / de / el / en / es / fi / fr / hi / hu / id / it / ja / ko / ms /
+  nl / no / pt / ru / th / tr / uk / vi / zh-CN / zh-TW`）。键形如
+  `quiet_md.update.check`，值是该语言的文案；`zh-CN.json` 同时是「键 → 中文原文」
+  字典。25 份语言包**全部是真实翻译**（无英文底稿占位），`zh-TW.json` 是按繁体
+  台湾用词写的（文件 / 程式碼 / 影片 / 搜尋 等），不是简体拷贝；
+- **不编进二进制**：没有 `include_str!`；语言包缺失时界面回落原文（中文），
+  `en.json` 也缺时英文界面退回中文，不会 panic；
 - 查找顺序：`QUIET_MD_I18N_DIR` → `<.app>/Contents/Resources/i18n/quiet-md`
-  → 仓库 `src/i18n/` → 编进二进制的同一份 JSON（`include_str!` 兜底）；
+  → 仓库 `src/i18n/`；
+- 源码两种写法都支持：`crate::settings::text("quiet_md.update.check")`，或继续给
+  中文原文（运行时用 `zh-CN.json` 反查出键）。后者留给数据驱动的文案 —— 块类型名、
+  单位、按钮预设来自 `fdl_core` 的模型，改不成字面量键；
+- 转换范围：222 处 `text("中文")` 与 14 处 `tr("中文","English")` 改成了键；
+  `localized_format!("中文模板", "English", …)` 的模板字面量保留（它依赖 `format!`
+  的隐式变量捕获，运行期模板替不了），但模板也进了 JSON，别的语言照样能回填；
+- 剪枝：旧表 733 条里，只保留「键仍出现在源码里」或「中文原文（诊断模板取第一个
+  字面量前缀）仍出现在源码 / `vendor/fdl_core` 里」的条目，最终 **312 条 × 25 种
+  语言**；已删宿主外壳（关于/退出/隐藏菜单等）的 400 多条全部移除；
 - 打包落点：`scripts/bundle.sh`、`packaging/macos/build-rust.sh`（Xcode 路线）、
   `scripts/watch-dev.sh` 都会把 `src/i18n/*.json` 拷到
   `Contents/Resources/i18n/quiet-md/`；
 - 为什么是二级目录：主 i18n 的文件名也是 `<locale>.json`（键是 `nav.today`
   这种点号键），放同一层会互相覆盖；二级目录两边各自升级、互不影响；
 - 读进来的字符串一次性 `Box::leak` 成 `'static`（每语言几百条，有界），
-  这样 `settings::tr` / `text` 的 `&'static str` 签名一行不用改。
+  这样 `settings::text` / `label` 的 `&str` 签名一行不用改。
+
+### gpui-notion 的语言包
+
+同一个思路：从根 `i18n/*.json` 抽出 `editor.*`（121 条 × 25 种语言）放进
+`crates/gpui-notion/i18n/<locale>.json`，由 `gpui_notion::editor::i18n::install`
+自己加载（`GPUI_NOTION_I18N_DIR` → `Resources/i18n/gpui-notion` → crate 目录），
+读不到就回落到内置英文。宿主不再往里塞 translator；根 `i18n/` 里的 `editor.*`
+暂时保留一份做对照，确认没有漏项后可以删。
 
 ## 引擎（fdl_core）
 

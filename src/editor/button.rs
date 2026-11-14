@@ -185,9 +185,9 @@ impl BtnUi {
 
 fn text_error(t: &str) -> Option<&'static str> {
     if t.trim().is_empty() {
-        Some(crate::settings::text("按钮不能为空"))
+        Some(crate::settings::text("quiet_md.button.text.is.required"))
     } else if t.chars().count() > MAX_TEXT {
-        Some(crate::settings::text("按钮文字不能超过 200 个字"))
+        Some(crate::settings::text("quiet_md.button.text.must.be.200.characters.or.fewer"))
     } else {
         None
     }
@@ -254,11 +254,11 @@ impl Editor {
                 if is_link_input(src) {
                     crate::editor::link::open(cx, &normalize(src));
                 } else {
-                    self.toast_kind(ToastKind::Error, crate::settings::text("超链接不合法，请重新输入"), cx);
+                    self.toast_kind(ToastKind::Error, crate::settings::text("quiet_md.invalid.link.please.enter.a.valid.url"), cx);
                 }
             }
             ButtonAction::DuplicatePage => cx.emit(EditorEvent::Duplicate),
-            ButtonAction::FollowPage => self.toast(crate::settings::text("当前位置暂不支持该功能"), cx),
+            ButtonAction::FollowPage => self.toast(crate::settings::text("quiet_md.this.action.is.not.available.here"), cx),
         }
     }
 
@@ -352,7 +352,7 @@ impl Editor {
                     .cursor_pointer()
                     .hover(|s| s.bg(Theme::fill_hover_strong()))
                     .active(|s| s.bg(Theme::fill_pressed()))
-                    .tip_above(crate::settings::text("编辑"), None)
+                    .tip_above(crate::settings::text("quiet_md.edit"), None)
                     .child(icon("pen-line", 18., Theme::icon()))
                     .on_click(cx.listener(move |e, _, window, cx| e.open_button_panel(at_, window, cx))),
             );
@@ -583,11 +583,11 @@ impl Editor {
             .overflow_y_scroll()
             .pt(px(12.))
             .px(px(12.))
-            .child(item(false).child(label(crate::settings::text("按钮文字"))).child(input(&self.btn.text, p.text_err.is_some())).children(p.text_err.map(error)))
-            .child(item(false).child(label(crate::settings::text("按钮颜色"))).child(swatches))
-            .child(item(!link).child(label(crate::settings::text("执行操作"))).child(select))
+            .child(item(false).child(label(crate::settings::text("quiet_md.button.text"))).child(input(&self.btn.text, p.text_err.is_some())).children(p.text_err.map(error)))
+            .child(item(false).child(label(crate::settings::text("quiet_md.button.color"))).child(swatches))
+            .child(item(!link).child(label(crate::settings::text("quiet_md.action"))).child(select))
             .when(link, |d| {
-                d.child(item(true).child(label(crate::settings::text("超链接地址"))).child(input(&self.btn.url, p.link_err)).when(p.link_err, |d| d.child(error(crate::settings::text("超链接不合法，请重新输入")))))
+                d.child(item(true).child(label(crate::settings::text("quiet_md.link.url"))).child(input(&self.btn.url, p.link_err)).when(p.link_err, |d| d.child(error(crate::settings::text("quiet_md.invalid.link.please.enter.a.valid.url")))))
             });
         // Buttons: 30 tall, radius 9; primary the accent in white
         // semibold, secondary white with a hairline and a 1px drop.
@@ -714,7 +714,7 @@ impl Editor {
             .w(px(200.))
             .py(px(MENU_PAD_Y))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(div().h(px(32.)).px(px(MENU_INSET + 8.)).flex().items_center().text_size(px(12.)).text_color(Theme::text_caption()).child(crate::settings::text("选择按钮类型")));
+            .child(div().h(px(32.)).px(px(MENU_INSET + 8.)).flex().items_center().text_size(px(12.)).text_color(Theme::text_caption()).child(crate::settings::text("quiet_md.choose.button.type")));
         for (i, act) in ACTIONS.into_iter().enumerate() {
             el = el.child(
                 div()

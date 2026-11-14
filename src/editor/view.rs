@@ -980,7 +980,7 @@ impl Editor {
             files: true,
             directories: false,
             multiple: false,
-            prompt: Some(crate::settings::text("插入图片").into()),
+            prompt: Some(crate::settings::text("quiet_md.insert.image").into()),
         });
         cx.spawn_in(window, async move |this, cx| {
             if let Ok(Ok(Some(paths))) = rx.await

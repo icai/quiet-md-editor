@@ -510,7 +510,7 @@ pub fn format_time(secs: u64) -> String {
 pub fn format_ago(secs: u64) -> String {
     let ago = crate::time::now().saturating_sub(secs);
     if ago < 60 {
-        crate::settings::text("刚刚").into()
+        crate::settings::text("quiet_md.just.now").into()
     } else if ago < 3600 {
         crate::localized_format!("{} 分钟前", "{} min ago", ago / 60)
     } else {
@@ -528,7 +528,7 @@ pub fn format_date(secs: u64) -> String {
 pub fn format_relative(secs: u64) -> String {
     let ago = crate::time::now().saturating_sub(secs);
     match ago {
-        0..60 => crate::settings::text("几秒前").into(),
+        0..60 => crate::settings::text("quiet_md.a.few.seconds.ago").into(),
         60..3600 => crate::localized_format!("{} 分钟前", "{} min ago", ago / 60),
         3600..86_400 => crate::localized_format!("{} 小时前", "{} hours ago", ago / 3600),
         _ => format_date(secs),
@@ -541,7 +541,7 @@ pub fn format_visit(secs: u64) -> String {
     let now = crate::time::now();
     let ago = now.saturating_sub(secs);
     if ago < 60 {
-        return crate::settings::tr("刚刚", "just now").into();
+        return crate::settings::text("quiet_md.just.now").into();
     }
     if ago < 3600 {
         return crate::localized_format!("{} 分钟前", "{} min ago", ago / 60);
@@ -551,7 +551,7 @@ pub fn format_visit(secs: u64) -> String {
         let (y, mo, d, _, _) = civil(now.saturating_sub(back * 86_400));
         (y, mo, d)
     };
-    let names = [crate::settings::tr("今天", "Today"), crate::settings::tr("昨天", "Yesterday"), crate::settings::tr("前天", "Two days ago")];
+    let names = [crate::settings::text("quiet_md.today"), crate::settings::text("quiet_md.yesterday"), crate::settings::text("quiet_md.two.days.ago")];
     if let Some(name) = (0..3).find(|&b| day(b) == (y, mo, d)).map(|b| names[b as usize]) {
         format!("{name} {h:02}:{mi:02}")
     } else if y == civil(now).0 {

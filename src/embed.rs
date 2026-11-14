@@ -15,7 +15,8 @@ use std::path::{Path, PathBuf};
 use crate::editor::{Editor, EditorEvent};
 use crate::model::Document;
 use crate::settings::{self, Lang};
-use crate::store::{PageWidth, Store};
+use crate::store::Store;
+pub use crate::store::PageWidth;
 
 /// 宿主启动时调用一次（创建任何编辑器之前）。
 ///
@@ -28,20 +29,9 @@ pub fn init(root: PathBuf) {
     settings::load();
 }
 
-/// Reminder 的语言代码（`zh-CN` / `en` / `ja` …）→ quiet-md 的 `Lang`。
+/// 主程序的语言代码（`zh-CN` / `en` / `ja` …）→ quiet-md 的 `Lang`。
 pub fn lang_from(code: &str) -> Lang {
-    let code = code.to_ascii_lowercase();
-    if code.starts_with("zh") {
-        Lang::Zh
-    } else if code.starts_with("ja") {
-        Lang::Ja
-    } else if code.starts_with("ko") {
-        Lang::Ko
-    } else if code.starts_with("es") {
-        Lang::Es
-    } else {
-        Lang::En
-    }
+    Lang::from_code(code).unwrap_or(Lang::En)
 }
 
 /// 跟随宿主切换界面语言（quiet-md 的文案表是编译进去的，切换即生效）。

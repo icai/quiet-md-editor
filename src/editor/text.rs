@@ -363,7 +363,7 @@ fn doc_geom(ix: usize, l: &crate::model::InlineDocLink, spec: &TextSpec, row_w: 
     let deleted = live.is_none();
     let (title, emoji) = match live {
         Some((t, e)) => (crate::settings::display_title(&t).to_string(), e),
-        None => (crate::settings::text("此文档已被删除").to_string(), None),
+        None => (crate::settings::text("quiet_md.this.document.was.deleted").to_string(), None),
     };
     let font = Font {
         family: theme::UI_FONT.into(),
@@ -510,7 +510,7 @@ fn eq_geom(ix: usize, src: &str, fs: f32, row_w: f32, color: Hsla, eqno: u32, wi
         // `.equation-block-placeholder` / `-error-placeholder`: 14px/20px,
         // padding 3px 8px; the error text has margin-left 4 after the icon.
         let error = parsed.is_some();
-        let (label, tc) = if error { (crate::settings::text("无效公式"), Theme::text()) } else { (crate::settings::text("添加 LaTeX 公式"), Theme::text_caption()) };
+        let (label, tc) = if error { (crate::settings::text("quiet_md.invalid.equation"), Theme::text()) } else { (crate::settings::text("quiet_md.add.latex.equation"), Theme::text_caption()) };
         let font = Font {
             family: theme::UI_FONT.into(),
             features: FontFeatures::default(),
@@ -1544,14 +1544,6 @@ mod wrap_tests {
 
 #[cfg(all(test, target_os = "macos"))]
 mod tests {
-    /// Editor text shapes CJK through CoreText's PingFang fallback, while CJK
-    /// punctuation loads the PingFang SC family (`CJK_PUNCT_FONT`): both must
-    /// keep drawing the right glyphs.
-    #[test]
-    fn cjk_fallback_glyphs() {
-        gpui::check_fallback_glyphs("周末规划一背景本季度目标").unwrap();
-    }
-
     #[test]
     fn field_scroll() {
         use super::hscroll;

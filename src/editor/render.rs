@@ -398,7 +398,7 @@ impl R<'_> {
                             .line_height(px(24.))
                             .cursor_pointer()
                             .hover(|s| s.bg(Theme::fill_hover()))
-                            .tip_above(crate::settings::text("点击更换图标"), None)
+                            .tip_above(crate::settings::text("quiet_md.click.to.change.icon"), None)
                             .child(emoji.clone())
                             .on_mouse_down(
                                 MouseButton::Left,
@@ -573,7 +573,7 @@ impl R<'_> {
                         .group_hover("fold-handler", |s| s.text_color(Theme::text()))
                         .with_transformation(Transformation::rotate(radians(-std::f32::consts::FRAC_PI_2 * turn))),
                 )
-                .tip_above(if b.folded { crate::settings::text("展开") } else { crate::settings::text("收起") }, None)
+                .tip_above(if b.folded { crate::settings::text("quiet_md.expand") } else { crate::settings::text("quiet_md.collapse") }, None)
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(move |e, _, window, cx| {
@@ -974,7 +974,7 @@ impl R<'_> {
                                 d.child(
                                     header_btn("code-wrap")
                                         .child(icon("wrap-text", 14., Theme::icon()))
-                                        .child(if wrap { crate::settings::text("取消换行") } else { crate::settings::text("自动换行") })
+                                        .child(if wrap { crate::settings::text("quiet_md.unwrap.lines") } else { crate::settings::text("quiet_md.wrap.lines") })
                                         .child(sep(-3.))
                                         .on_mouse_down(
                                             MouseButton::Left,
@@ -994,7 +994,7 @@ impl R<'_> {
                             .child(
                                 header_btn("code-copy")
                                     .child(icon("copy", 14., Theme::icon()))
-                                    .child(crate::settings::tr("复制", "Copy"))
+                                    .child(crate::settings::text("quiet_md.copy.2"))
                                     .on_mouse_down(
                                         MouseButton::Left,
                                         cx.listener(move |_, _, _, cx| {
@@ -1196,7 +1196,7 @@ impl Editor {
                             .flex()
                             .items_start()
                             .children(self.doc_icon_el(cx))
-                            .child(div().flex_1().min_w_0().child(r.text_el(TITLE, &self.core.doc.title, spec, Align::Left, Some(crate::settings::text("请输入标题").into())))),
+                            .child(div().flex_1().min_w_0().child(r.text_el(TITLE, &self.core.doc.title, spec, Align::Left, Some(crate::settings::text("quiet_md.enter.a.title").into())))),
                     )
                     .into_any_element()
             }
@@ -1780,7 +1780,7 @@ pub(super) fn block_feishu(&self, b: &Block, siblings: &[Block], idx: usize, env
                             .line_height(px(24.))
                             .cursor_pointer()
                             .hover(|s| s.bg(Theme::fill_hover()))
-                            .tip_above(crate::settings::text("点击更换图标"), None)
+                            .tip_above(crate::settings::text("quiet_md.click.to.change.icon"), None)
                             .child(SharedString::from(emoji.clone()))
                             .on_mouse_down(
                                 MouseButton::Left,
@@ -2232,7 +2232,7 @@ fn code_block_feishu(&self, b: &Block, lang: &str, wrap: bool, cx: &mut Context<
                                 d.child(
                                     header_btn("code-wrap")
                                         .child(icon("wrap-text", 16., Theme::icon()))
-                                        .child(if wrap { crate::settings::text("取消换行") } else { crate::settings::text("自动换行") })
+                                        .child(if wrap { crate::settings::text("quiet_md.unwrap.lines") } else { crate::settings::text("quiet_md.wrap.lines") })
                                         .child(sep(-9.))
                                         .on_mouse_down(
                                             MouseButton::Left,
@@ -2252,7 +2252,7 @@ fn code_block_feishu(&self, b: &Block, lang: &str, wrap: bool, cx: &mut Context<
                             .child(
                                 header_btn("code-copy")
                                     .child(icon("copy", 16., Theme::icon()))
-                                    .child(crate::settings::tr("复制", "Copy"))
+                                    .child(crate::settings::text("quiet_md.copy.2"))
                                     .on_mouse_down(
                                         MouseButton::Left,
                                         cx.listener(move |_, _, _, cx| {
