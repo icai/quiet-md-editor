@@ -42,3 +42,12 @@ log = "0.4"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc = "0.2"
+
+# 两个 feature 名来自外部/可选代码，本 crate 的 [features] 里没有声明，
+# rustc 的 check-cfg 会把它们报成 "unexpected `cfg` condition value"：
+#   * cargo-clippy — objc 0.2.7 的 sel_impl!/msg_send! 展开里带
+#     `#[cfg_attr(feature = "cargo-clippy", ...)]`（file.rs:998）。
+#   * devtools — image.rs 里可选的 hollow-image 调试钩子。
+# 逐个登记白名单，而不是整条 unexpected_cfgs 关掉：其它拼错的 cfg 仍会报。
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(feature, values("cargo-clippy", "devtools"))'] }

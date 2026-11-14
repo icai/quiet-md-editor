@@ -2,6 +2,7 @@
 //! margins that make room for it.
 
 use super::core::TITLE;
+use super::overlays::FOLD_LEFT;
 use super::render::{TOP, flattens, visible_with_gaps};
 use super::view::{Editor, EditorEvent};
 use crate::model::*;
@@ -13,8 +14,15 @@ use std::rc::Rc;
 
 /// PAGE_MAIN_PADDING: the page's minimum side margin.
 const PAD: f32 = 66.;
-/// 嵌入宿主时宿主已经给了内边距，这里只留拖拽手柄需要的宽度。
-const PAD_EMBEDDED: f32 = 12.;
+/// 嵌入宿主时宿主已经给了内边距，这里只留左侧 gutter 需要的宽度。
+///
+/// 不能低于 `-FOLD_LEFT + FOLD_W + 2 = 22`：窄窗口 `page_layout` 会用这个
+/// 值当左右边距，正文列左缘就是距 pane 左边界 `PAD_EMBEDDED`。折叠箭头是
+/// 页面内绝对定位元素（会被列表视口裁切），位于正文列 `-20..-8`；只有手柄
+/// 走 deferred 浮层不受裁剪。留 12 时窗口一窄，箭头左半就被切掉（窗口拉宽
+/// 后居中留白变大才恢复正常）。24 = 20 的 gutter + 4px 余量；由
+/// `FOLD_LEFT` 推导，以后调箭头位置不会和页边距脱钩。
+pub(super) const PAD_EMBEDDED: f32 = -FOLD_LEFT + 4.;
 /// CATALOGUE_MAX_UNFOLD_WIDTH.
 const UNFOLD: f32 = 236.5;
 /// EDITOR_MIN_EXTRUDING_WIDTH: the narrowest text column beside a pinned catalogue.

@@ -24,7 +24,17 @@ const TABLE_HANDLE_DX: f32 = 44.5;
 /// 嵌入宿主时正好进入宿主内边距，而不是压住文字。
 const HANDLE_DX: f32 = -48.;
 const ADD_DX: f32 = -34.;
-const HANDLE_NEST: f32 = -14.;
+pub(super) const HANDLE_NEST: f32 = -14.;
+/// 块手柄宽度（`handle()` / `handle_rect()` 的非 add 分支）。
+pub(super) const HANDLE_W: f32 = 42.;
+/// 折叠箭头：左缘正贴手柄右缘，宽 12，右缘离正文列 8px。
+/// 原来是 18px 宽（含 2px 左 padding）、右缘只离正文 2px，H1 大字的 W
+/// 会贴上来把箭头吃掉一点；细线 V 形又看着像对勾，箭头现由
+/// `render::fold_triangle` 直接画实心三角。
+pub(super) const FOLD_W: f32 = 12.;
+pub(super) const FOLD_GAP: f32 = 8.;
+/// 右缘留在 `-FOLD_GAP`，所以左缘 = 正文列 − 箭头宽 − 间隙。
+pub(super) const FOLD_LEFT: f32 = -FOLD_W - FOLD_GAP;
 const TABLE_HANDLE_DY: f32 = 16.5 + 13.;
 const TOOLBAR_W: f32 = 1. + 8. + 44. + 17. + 44. + 17. + 6. * 32. + 44. + 25. + 24. + 8. + 1.;
 /// Callout hover bar: one 24px palette button in 10px padding, 1px border;
@@ -284,7 +294,7 @@ impl Editor {
                 _ => (b.top(), px(26.).min(b.size.height)),
             }
         };
-        let w = if add { px(28.) } else { px(42.) };
+        let w = if add { px(28.) } else { px(HANDLE_W) };
         if matches!(self.core.kind_of(id), Some(BlockKind::Table(_))) {
             return Some(Bounds::new(point(b.left() - px(TABLE_HANDLE_DX), b.top() - px(TABLE_HANDLE_DY)), size(w, px(26.))));
         }
@@ -368,7 +378,7 @@ impl Editor {
         let add = self.is_empty_line(id);
         let (w, left) = match (add, &kind) {
             (false, BlockKind::Table(_)) => (42., -TABLE_HANDLE_DX),
-            _ => (if add { 28. } else { 42. }, self.handle_dx(id, add)),
+            _ => (if add { 28. } else { HANDLE_W }, self.handle_dx(id, add)),
         };
         // Tables put the handle on the row of column dots above the grid.
         let top = if matches!(kind, BlockKind::Table(_)) { -TABLE_HANDLE_DY } else { (first_line - 26.) / 2. };
@@ -2036,5 +2046,30 @@ impl Editor {
             .child(m)
             .children(sub_el);
         Some(at(self.rel(point(r.left(), r.bottom() + px(4.))), Anchor::TopLeft, el))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    // 不能用 `use super::*`：本模块顶层 `use gpui::*` 会把 gpui 的 `#[test]`
+    // 属性宏带进来，遮蔽 built-in 的 `#[test]`，展开时无限递归直到撞上
+    // `recursion_limit`。显式列出要断言的常量。
+    use super::{ADD_DX, FOLD_GAP, FOLD_LEFT, FOLD_W, HANDLE_DX, HANDLE_NEST, HANDLE_W};
+    use super::super::catalogue::PAD_EMBEDDED;
+
+    #[test]
+    fn gutter_keeps_clear_of_the_text_column() {
+        // 手柄右缘 == 折叠箭头左缘（两者不互相盖）；加号按钮同样收在该处。
+        assert_eq!(HANDLE_DX + HANDLE_NEST + HANDLE_W, FOLD_LEFT);
+        assert_eq!(ADD_DX + HANDLE_NEST + 28., FOLD_LEFT);
+        // 箭头右缘离正文列 8px，H1 的大字不会贴上来。
+        assert_eq!(FOLD_LEFT + FOLD_W, -FOLD_GAP);
+    }
+
+    #[test]
+    fn embedded_margin_fits_the_fold_arrow() {
+        // 窄窗口时 page_layout 用 PAD_EMBEDDED 当左右边距；折叠箭头是页面内
+        // 绝对定位元素，会被列表视口裁掉。页边距必须容得下整个箭头。
+        assert!(PAD_EMBEDDED >= -FOLD_LEFT + 2.);
     }
 }

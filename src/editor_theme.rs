@@ -13,6 +13,50 @@ pub fn heading_metrics(level: u8) -> BlockMetrics {
 pub fn heading_weight(level: u8) -> gpui::FontWeight { gpui::FontWeight(style().num(&format!("h{}.weight", h(level)))) }
 pub fn heading_font(level: u8) -> &'static str { style().font(&format!("h{}.font", h(level))) }
 pub fn heading_color(level: u8) -> Option<gpui::Hsla> { style().color(&format!("h{}.color", h(level))) }
+
+/// 标题真正画在屏幕上的四个排版值。
+///
+/// 编辑器有两条渲染路径：Craft 读 active style 的 `h*.size/line/weight`，
+/// 飞书走 [`crate::feishu_theme::heading_metrics`] 的硬编码值（还带 -0.02em
+/// 字距）。宿主的笔记标题过去只读 active style 的 `h1.*`；嵌入宿主时
+/// `settings::feishu()`（来自 preferences）和已载入的 style 可能不是同一套
+/// base（主题文件没加载时 ACTIVE 仍是 Craft 的 plain style），于是标题拿到
+/// 21/27/700、正文 H1 却是 26/36.4/500 —— 字号、粗细、行距全对不上。
+/// 这里做唯一真值，两条渲染路径和宿主标题都从这里取，不再各读一套。
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct HeadingTypography {
+    pub size: f32,
+    pub line_height: f32,
+    pub weight: f32,
+    pub letter_spacing: f32,
+}
+
+/// 指定 base 的标题排版（拆出来方便测试，不碰全局主题状态）。
+pub fn heading_typography_for(feishu: bool, level: u8) -> HeadingTypography {
+    if feishu {
+        let m = crate::feishu_theme::heading_metrics(level);
+        HeadingTypography {
+            size: m.size,
+            line_height: m.line_height,
+            weight: gpui::FontWeight::MEDIUM.0,
+            letter_spacing: m.size * -0.02,
+        }
+    } else {
+        let m = heading_metrics(level);
+        HeadingTypography {
+            size: m.size,
+            line_height: m.line_height,
+            weight: heading_weight(level).0,
+            letter_spacing: 0.,
+        }
+    }
+}
+
+/// 当前 base 的标题排版。
+pub fn heading_typography(level: u8) -> HeadingTypography {
+    heading_typography_for(crate::settings::feishu(), level)
+}
+
 /// The page title.
 pub fn title() -> BlockMetrics { BlockMetrics { size: style().num("title.size"), line_height: style().num("title.line"), mt: 0., mb: 0. } }
 /// Document text's family (UI fonts stay the system's).
@@ -66,4 +110,33 @@ pub fn mono_font() -> &'static str { style().font("pre.font") }
 
 impl Theme {
     pub fn icon() -> gpui::Hsla { if crate::theme::dark() { Self::text_code() } else { crate::theme::Theme::icon() } }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn heading_typography_matches_each_base() {
+        let craft = heading_typography_for(false, 1);
+        let cm = heading_metrics(1);
+        assert_eq!(craft.size, cm.size);
+        assert_eq!(craft.line_height, cm.line_height);
+        assert_eq!(craft.weight, heading_weight(1).0);
+        assert_eq!(craft.letter_spacing, 0.);
+
+        let feishu = heading_typography_for(true, 1);
+        let fm = crate::feishu_theme::heading_metrics(1);
+        assert_eq!(feishu.size, fm.size);
+        assert_eq!(feishu.line_height, fm.line_height);
+        assert_eq!(feishu.weight, gpui::FontWeight::MEDIUM.0);
+        assert!((feishu.letter_spacing - fm.size * -0.02).abs() < 1e-6);
+    }
+
+    #[test]
+    fn feishu_keeps_its_letter_spacing() {
+        // 两个 base 的字距不同：谁把排版合并成一套，这条就会挂。
+        assert!(heading_typography_for(true, 1).letter_spacing < 0.);
+        assert_eq!(heading_typography_for(false, 1).letter_spacing, 0.);
+    }
 }

@@ -17,6 +17,7 @@ use crate::model::Document;
 use crate::settings::{self, Lang};
 use crate::store::Store;
 pub use crate::store::PageWidth;
+pub use crate::editor_theme::HeadingTypography as H1Style;
 
 /// 宿主启动时调用一次（创建任何编辑器之前）。
 ///
@@ -113,10 +114,21 @@ pub fn set_accent(light: (u32, u32), dark: (u32, u32)) {
     crate::themes::touch();
 }
 
-/// 正文一级标题的字号、行高与字重（宿主把笔记标题对齐到 H1 用）。
+/// 正文一级标题的完整排版（宿主把笔记标题对齐到 H1 用）。
+///
+/// 必须和编辑器 `R::spec_for` / `R::spec_for_feishu` 画 H1 时用的
+/// [`crate::editor_theme::heading_typography`] 同源。以前这里只读 active
+/// style 的 `h1.*`：嵌入宿主时 `settings::feishu()`（preferences）与已载入
+/// 的 style 可能不是同一套 base，标题就会拿到 Craft 的 21/27/700，正文 H1
+/// 却是飞书的 26/36.4/500，字号、粗细、行距三样全对不上。
+pub fn h1_style() -> H1Style {
+    crate::editor_theme::heading_typography(1)
+}
+
+/// 兼容旧调用：字号、行高、字重三元组。新代码请用 [`h1_style`]（多一个字距）。
 pub fn h1_metrics() -> (f32, f32, f32) {
-    let m = crate::editor_theme::heading_metrics(1);
-    (m.size, m.line_height, crate::editor_theme::heading_weight(1).0)
+    let s = h1_style();
+    (s.size, s.line_height, s.weight)
 }
 
 /// [`EditorView`] 变化事件。

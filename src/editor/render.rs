@@ -2,6 +2,7 @@
 //! (design-spec §2–§3). Floating panels are in `overlays.rs`.
 
 use super::core::{self, Pos, TITLE, Unit};
+use super::overlays::{FOLD_LEFT, FOLD_W, HANDLE_NEST};
 use super::text::{LayoutCache, RichTextElement, TextSpec};
 use super::view::{BoundsMap, Editor, Menu};
 use crate::model::*;
@@ -71,6 +72,35 @@ pub(super) enum Reveal {
 /// fills its whole rect, which shows through a box without a fill.)
 fn outer_ring(color: Hsla) -> Div {
     div().absolute().top(px(-2.)).left(px(-2.)).right(px(-2.)).bottom(px(-2.)).rounded(px(9.)).border_1().border_color(color)
+}
+
+/// 折叠箭头：实心等腰三角，展开朝下（▼）、收起朝右（▶），按 `turn` 插值。
+///
+/// 不用 SVG：gpui-pre 的 `Svg` 按 stroke/currentColor 着色，自定义 `fill`
+/// path 会退化成一个小点；Lucide 的 `chevron-down` 又是细线 V，缩到 12px
+/// 放在圆角框里看着像对勾。直接画填充 path 最稳，颜色跟主题图标色。
+fn fold_triangle(turn: f32, color: Hsla) -> impl IntoElement {
+    let ang = -std::f32::consts::FRAC_PI_2 * turn;
+    let (sin, cos) = (ang.sin(), ang.cos());
+    canvas(
+        |bounds, _, _| bounds,
+        move |_, bounds, window, _| {
+            let c = bounds.center();
+            let rot = |dx: f32, dy: f32| {
+                point(c.x + px(dx * cos - dy * sin), c.y + px(dx * sin + dy * cos))
+            };
+            let mut p = PathBuilder::fill();
+            p.move_to(rot(-5., -3.));
+            p.line_to(rot(5., -3.));
+            p.line_to(rot(0., 4.));
+            p.close();
+            if let Ok(path) = p.build() {
+                window.paint_path(path, color);
+            }
+        },
+    )
+    .size(px(FOLD_W))
+    .flex_none()
 }
 
 impl Editor {
@@ -300,10 +330,13 @@ impl R<'_> {
             spec.line_height = st.num("table.line-height");
         }
         if let BlockKind::Heading { level, .. } = b.kind {
-            let m = theme::heading_metrics(level);
-            spec.size = m.size;
-            spec.line_height = m.line_height;
-            spec.weight = theme::heading_weight(level);
+            // 与 spec_for_feishu / embed::h1_metrics 共用同一份真值，宿主标题
+            // 才不会因为 active style 和 base 状态不一致而与正文 H1 错位。
+            let t = theme::heading_typography(level);
+            spec.size = t.size;
+            spec.line_height = t.line_height;
+            spec.weight = FontWeight(t.weight);
+            spec.letter_spacing = t.letter_spacing;
             if let Some(c) = theme::heading_color(level) { spec.color = c; }
             let f = theme::heading_font(level);
             if f != theme::body_font() { spec.font = Some(f); }
@@ -532,9 +565,9 @@ impl R<'_> {
             .into_any_element()
     }
 
-    /// `.fold-handler`: an 18×16 box (2px left padding) 20px left of the
-    /// block, shown while the block is hovered and always once folded. The
-    /// triangle turns −90° over .2s ease-out.
+    /// `.fold-handler`: a 12×16 box at `FOLD_LEFT`, shown while the block is
+    /// hovered and always once folded. The solid down triangle turns −90°
+    /// over .2s ease-out when folded.
     fn fold_button(&self, b: &Block, env: Env, cx: &mut Context<Editor>) -> Option<AnyElement> {
         if env.cell || env.in_callout || self.ghost || !self.ed.core.can_fold(b.id) {
             return None;
@@ -543,11 +576,11 @@ impl R<'_> {
             return None;
         }
         let top = (self.spec_for(b, env).line_height - 16.) / 2.;
-        // Grid columns drop the padding; a quote's own children sit left of its bar.
-        let (left, pad) = match self.ed.core.parent_of(b.id).map(|p| &p.kind) {
-            Some(BlockKind::Column { .. }) => (-20., 0.),
-            Some(BlockKind::Quote) => (-34., 2.),
-            _ => (-20., 2.),
+        // 引用里的子块随手柄再左让 14；其余一律贴手柄右缘。箭头右缘离正文
+        // 8px（FOLD_LEFT + FOLD_W），H1 的大字不会再压到三角上。
+        let left = match self.ed.core.parent_of(b.id).map(|p| &p.kind) {
+            Some(BlockKind::Quote) => FOLD_LEFT + HANDLE_NEST,
+            _ => FOLD_LEFT,
         };
         let k = match self.ed.fold_anim {
             Some((id, t0)) if id == b.id => (t0.elapsed().as_secs_f32() / 0.2).min(1.),
@@ -564,15 +597,13 @@ impl R<'_> {
                 .absolute()
                 .left(px(left))
                 .top(px(top))
-                .w(px(16. + pad))
+                .w(px(FOLD_W))
                 .h(px(16.))
-                .pl(px(pad))
+                .flex()
+                .items_center()
+                .justify_center()
                 .cursor_pointer()
-                .child(
-                    icon("triangle-down", 16., Theme::icon())
-                        .group_hover("fold-handler", |s| s.text_color(Theme::text()))
-                        .with_transformation(Transformation::rotate(radians(-std::f32::consts::FRAC_PI_2 * turn))),
-                )
+                .child(fold_triangle(turn, Theme::icon()))
                 .tip_above(if b.folded { crate::settings::text("quiet_md.expand") } else { crate::settings::text("quiet_md.collapse") }, None)
                 .on_mouse_down(
                     MouseButton::Left,
@@ -1708,11 +1739,13 @@ fn spec_for_feishu(&self, b: &Block, env: Env) -> TextSpec {
             spec.line_height = 22.;
         }
         if let BlockKind::Heading { level, .. } = b.kind {
-            let m = theme::heading_metrics(level);
-            spec.size = m.size;
-            spec.line_height = m.line_height;
-            spec.weight = FontWeight::MEDIUM;
-            spec.letter_spacing = m.size * -0.02;
+            // 飞书分支也走同一份真值（当前 base 为 feishu），宿主标题才
+            // 能跟这里的 H1 完全同字号 / 字重 / 行距 / 字距。
+            let t = crate::editor_theme::heading_typography(level);
+            spec.size = t.size;
+            spec.line_height = t.line_height;
+            spec.weight = FontWeight(t.weight);
+            spec.letter_spacing = t.letter_spacing;
         }
         spec.dim_marks = env.quote;
         if let Some(c) = env.color {
