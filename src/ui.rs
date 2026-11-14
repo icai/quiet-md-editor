@@ -110,7 +110,7 @@ pub fn toast_el(kind: ToastKind, msg: &SharedString, t0: std::time::Instant, win
         .items_center()
         .px(px(14.))
         .py(px(10.))
-        .rounded(px(12.))
+        .rounded(px(MENU_RADIUS))
         .bg(crate::theme::raised(Theme::bg_body()))
         .border_1()
         .border_color(Theme::line_border())
@@ -193,9 +193,9 @@ pub fn scrim() -> Hsla {
     theme::ca(craft::N1000, 0.25)
 }
 
-/// The modal dialog: white, radius 16, deep soft drop.
+/// The modal dialog: white, radius 10 (the host's card radius), deep soft drop.
 pub fn dialog(id: &'static str) -> Stateful<Div> {
-    div().id(id).occlude().rounded(px(16.)).bg(crate::theme::raised(Theme::bg_body())).shadow(theme::shadow_dialog()).font_family(theme::UI_FONT).text_color(Theme::text())
+    div().id(id).occlude().rounded(px(MENU_RADIUS)).bg(crate::theme::raised(Theme::bg_body())).shadow(theme::shadow_dialog()).font_family(theme::UI_FONT).text_color(Theme::text())
 }
 
 /// A busy mark for a button: three short bars rising and falling in turn,
@@ -209,7 +209,7 @@ pub fn spinner(t: f32, color: Hsla) -> Div {
     bars
 }
 
-/// The primary button: the accent, a white 13pt semibold label, 30 tall, radius 9.
+/// The primary button: the accent, a white 13pt semibold label, 30 tall, radius 6.
 pub fn primary_button(id: &'static str, label: &'static str) -> Stateful<Div> {
     div()
         .id(id)
@@ -219,12 +219,12 @@ pub fn primary_button(id: &'static str, label: &'static str) -> Stateful<Div> {
         .flex()
         .items_center()
         .justify_center()
-        .rounded(px(9.))
+        .rounded(px(ROW_RADIUS))
         .cursor_pointer()
         .bg(Theme::primary())
         .shadow(theme::shadow_button())
-        .hover(|s| s.bg(theme::c(craft::B600)))
-        .active(|s| s.bg(theme::c(craft::B700)))
+        .hover(|s| s.bg(theme::accent_hover()))
+        .active(|s| s.bg(theme::accent_active()))
         .text_size(px(13.))
         .line_height(px(20.))
         .font_weight(FontWeight::SEMIBOLD)
@@ -232,7 +232,7 @@ pub fn primary_button(id: &'static str, label: &'static str) -> Stateful<Div> {
         .child(crate::settings::label(label))
 }
 
-/// The secondary button: white with a hairline and a 1px drop, 30 tall, radius 9.
+/// The secondary button: white with a hairline and a 1px drop, 30 tall, radius 6.
 pub fn secondary_button(id: &'static str, label: &'static str) -> Stateful<Div> {
     div()
         .id(id)
@@ -242,7 +242,7 @@ pub fn secondary_button(id: &'static str, label: &'static str) -> Stateful<Div> 
         .flex()
         .items_center()
         .justify_center()
-        .rounded(px(9.))
+        .rounded(px(ROW_RADIUS))
         .cursor_pointer()
         .bg(crate::theme::raised(Theme::bg_body()))
         .border_1()
@@ -273,9 +273,9 @@ pub fn close_button(id: &'static str) -> Stateful<Div> {
         .child(icon("x", 16., gpui::white()))
 }
 
-/// Menus and popovers round at 12 (the native menu panel); their
-/// rows at 6, 5pt in from the edge.
-pub const MENU_RADIUS: f32 = 12.;
+/// Menus and popovers round at 10 (the host's `radius::CARD`); their
+/// rows at 6 (the host's `radius::ROW`), 5pt in from the edge.
+pub const MENU_RADIUS: f32 = 10.;
 pub const ROW_RADIUS: f32 = 6.;
 
 /// A menu row: 32 tall, 13pt label, 16pt glyph; hovering lays the quiet

@@ -146,7 +146,7 @@ pub fn colors(expire: i64, now: i64) -> (Hsla, Hsla) {
     match status(expire, now) {
         Status::Expired => (c(craft::R400), c(craft::R400)),
         Status::Soon => (c(craft::O400), c(craft::old::O500)),
-        Status::Later => (c(craft::B600), Theme::primary()),
+        Status::Later => (Theme::primary(), Theme::primary()),
     }
 }
 
@@ -565,8 +565,8 @@ impl Editor {
                 let (y, m, d) = super::countdown::from_days(day);
                 let sel = day == picked;
                 let is_today = day == today;
-                // Day cells: radius 8; the chosen day on the accent, today in
-                // accent semibold, a grey hover.
+                // Day cells: radius 6 (the host's row radius); the chosen day on
+                // the accent, today in accent semibold, a grey hover.
                 el = el.child(
                     div()
                         .id(("rm-day", day as usize))
@@ -574,7 +574,7 @@ impl Editor {
                         .flex()
                         .items_center()
                         .justify_center()
-                        .rounded(px(8.))
+                        .rounded(px(ROW_RADIUS))
                         .text_size(px(13.))
                         .cursor_pointer()
                         .text_color(if sel {
@@ -612,7 +612,7 @@ impl Editor {
             div().id(key).h(px(22.)).mb(px(8.)).flex().items_center().cursor_pointer().child(checkbox(on).mr(px(8.))).child(div().line_height(px(22.)).child(label))
         };
         let open = p.drop;
-        // The input: 30 tall, radius 9, white, hairline; the accent while open.
+        // The input: 30 tall, radius 6, white, hairline; the accent while open.
         let select = |ix: usize, active: bool| {
             div()
                 .relative()
@@ -622,7 +622,7 @@ impl Editor {
                 .pr(px(8.))
                 .flex()
                 .items_center()
-                .rounded(px(9.))
+                .rounded(px(ROW_RADIUS))
                 .border_1()
                 .border_color(if active { Theme::primary() } else { Theme::line_border() })
                 .bg(crate::theme::raised(Theme::bg_body()))

@@ -13,7 +13,7 @@ pub fn popover() -> Div {
         .bg(crate::theme::raised(Theme::bg_body()))
         .border_1()
         .border_color(Theme::line_border())
-        .rounded(px(6.))
+        .rounded(px(MENU_RADIUS))
         .shadow(theme::shadow_menu())
         .font_family(theme::UI_FONT)
         .text_color(Theme::text())
@@ -23,16 +23,17 @@ pub fn panel() -> Div {
         .bg(crate::theme::raised(Theme::bg_body()))
         .border_1()
         .border_color(Theme::line_border())
-        .rounded(px(6.))
+        .rounded(px(MENU_RADIUS))
         .shadow(theme::shadow_panel())
         .font_family(theme::UI_FONT)
         .text_color(Theme::text())
 }
-pub const MENU_RADIUS: f32 = 6.;
-pub const ROW_RADIUS: f32 = 4.;
+/// 弹窗圆角与宿主一致：卡片 10，行 6（`reminder-app/src/tokens.rs`）。
+pub const MENU_RADIUS: f32 = 10.;
+pub const ROW_RADIUS: f32 = 6.;
 pub const MENU_ROW_H: f32 = crate::ui::MENU_ROW_H;
 /// Dropdown menus look like the app's (`ui::menu`): 6 above and below the
-/// rows, each row 5 in from the sides, 13pt, radius 12 / 6, a quiet hover.
+/// rows, each row 5 in from the sides, 13pt, radius 10 / 6, a quiet hover.
 pub const MENU_PAD_Y: f32 = crate::ui::MENU_PAD_Y;
 pub const MENU_INSET: f32 = crate::ui::MENU_INSET;
 

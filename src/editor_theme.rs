@@ -1,4 +1,5 @@
 pub use crate::theme::{craft, c, ca, rgbaf, ta, TITLE, UI_FONT, MONO_FONT, BlockMetrics};
+pub use crate::theme::{accent, accent_active, accent_hover, accent_tint};
 /// The active theme's resolved style (themes.rs).
 pub fn style() -> &'static crate::themes::Style { crate::themes::active() }
 pub fn body_size() -> f32 { style().num("page.size") }
@@ -28,7 +29,9 @@ macro_rules! tokens {
         /// The base style's value of token `i`.
         pub fn base_color(i: usize, feishu: bool) -> gpui::Hsla {
             const ALL: &[(fn() -> gpui::Hsla, fn() -> gpui::Hsla)] = &[$((crate::feishu_theme::Theme::$n, crate::theme::Theme::$n)),*];
-            if feishu { (ALL[i].0)() } else { (ALL[i].1)() }
+            let base = if feishu { (ALL[i].0)() } else { (ALL[i].1)() };
+            // 宿主设了主色时，强调色相关的 token 跟着换（见 theme::accent_override）。
+            crate::theme::accent_override(TOKENS[i], base)
         }
         pub struct Theme;
         impl Theme {

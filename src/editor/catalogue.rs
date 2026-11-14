@@ -341,7 +341,7 @@ impl Editor {
                 .block_mouse_except_scroll()
                 .cursor(CursorStyle::Arrow)
                 .when(list_w.is_none(), |d| d.w(px(42.)).h(px(PIN_H)).pt_0())
-                .when(floating, |d| d.bg(theme::ta(255, 255, 255, 0.96)).rounded(px(8.)))
+                .when(floating, |d| d.bg(theme::ta(255, 255, 255, 0.96)).rounded(px(10.)))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .child(pin)
                 .children(body)

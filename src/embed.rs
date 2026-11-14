@@ -104,6 +104,15 @@ pub fn set_dark(dark: bool) -> bool {
     changed
 }
 
+/// 跟随宿主的品牌色：`light` / `dark` 各是 `(base, hover)`（`0xRRGGBB`）。
+///
+/// 勾选框、选中态、主按钮、倒计时弹窗的强调色都从这里取；不调用则沿用
+/// quiet-md 主题自带的蓝色，与宿主「主色方案」无关。
+pub fn set_accent(light: (u32, u32), dark: (u32, u32)) {
+    crate::theme::set_accent(light, dark);
+    crate::themes::touch();
+}
+
 /// [`EditorView`] 变化事件。
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EditorViewEvent {
@@ -137,7 +146,10 @@ impl EditorView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let doc = crate::markdown::parse_file(text, title, None);
+        let mut doc = crate::markdown::parse_file(text, title, None);
+        // Markdown 没有倒计时 / 日期提醒的语法，还原本层写出的标记
+        // （见 `persist`），否则「保存 → 重新打开」会把它们丢掉。
+        persist::decode(&mut doc);
         Self::from_document(doc, modified, page_width, window, cx)
     }
 
@@ -213,9 +225,12 @@ impl EditorView {
     /// 用 `in_place`：不写 `# 标题`（标题由宿主单独存），图片 / 文件保留原始
     /// src，正好和 `from_markdown` 对称。
     pub fn markdown(&self, cx: &App) -> String {
-        let doc = &self.editor.read(cx).core.doc;
+        let mut doc = self.editor.read(cx).core.doc.clone();
+        // 倒计时 / 行内日期提醒在 Markdown 里没有语法：先编码成可读回的
+        // 标记，再交给 Markdown writer（与 `from_markdown` 的 decode 对称）。
+        persist::encode(&mut doc);
         crate::markdown::export(
-            doc,
+            &doc,
             &crate::markdown::Options {
                 in_place: true,
                 ..Default::default()
@@ -255,4 +270,332 @@ impl Render for EditorView {
 /// 把任意路径转成 quiet-md 可用的库根目录（宿主数据目录下的一层子目录）。
 pub fn library_root(data_dir: impl AsRef<Path>) -> PathBuf {
     data_dir.as_ref().join("quiet-md")
+}
+
+/// Markdown 持久化：宿主用 Markdown 存正文，但倒计时块和行内日期提醒在
+/// Markdown 里没有语法（上游遇到倒计时直接写空），保存一次就会丢。
+///
+/// 这里在**嵌入层的边界**做一次对称转换，编辑器内部与 docxml 存储路径不变：
+///
+/// * 倒计时 → 代码块：首行 `quiet-md-countdown` 标记，其后是 `key=value` 行；
+/// * 日期提醒 → 原始 `<time …>…</time>` 文本（读回时按属性还原成行内对象）。
+///
+/// `encode` 写、`decode` 读，`from_markdown` / `markdown` 各调一次。
+mod persist {
+    use crate::model::{
+        Block, BlockKind, Countdown, Document, InlineKind, InlineReminder, Marks, RichText, Run,
+    };
+
+    /// 倒计时块在 Markdown 里的标记行（围栏语言会被解析器归一到
+    /// “Plain Text”，所以识别靠正文第一行）。
+    const MARKER: &str = "quiet-md-countdown";
+    /// 行内对象的占位字符（与 `editor::core::EQUATION` 同一个）。
+    const PLACEHOLDER: char = '\u{fffc}';
+
+    pub(super) fn encode(doc: &mut Document) {
+        encode_blocks(&mut doc.blocks);
+    }
+
+    pub(super) fn decode(doc: &mut Document) {
+        decode_blocks(&mut doc.blocks);
+    }
+
+    // ---- 写
+
+    fn encode_blocks(blocks: &mut [Block]) {
+        for block in blocks.iter_mut() {
+            if let BlockKind::Countdown(c) = &block.kind {
+                let text = format!("{MARKER}\n{}", payload(c));
+                block.kind = BlockKind::Code {
+                    lang: MARKER.into(),
+                    caption: None,
+                    wrap: false,
+                };
+                block.text = RichText::plain(text);
+                block.children.clear();
+                continue;
+            }
+            encode_text(&mut block.text);
+            encode_blocks(&mut block.children);
+            if let BlockKind::Table(t) = &mut block.kind {
+                for row in &mut t.rows {
+                    for cell in row {
+                        encode_blocks(&mut cell.blocks);
+                    }
+                }
+            }
+        }
+    }
+
+    fn encode_text(rt: &mut RichText) {
+        if !rt.text.contains(PLACEHOLDER) {
+            return;
+        }
+        let mut text = String::with_capacity(rt.text.len());
+        let mut runs: Vec<Run> = Vec::new();
+        let mut pos = 0;
+        for run in &rt.runs {
+            let slice = &rt.text[pos..pos + run.len];
+            pos += run.len;
+            let mut marks = run.marks.clone();
+            let reminder = matches!(&marks.inline, Some(i) if matches!(i.kind, InlineKind::Reminder(_)));
+            if reminder {
+                let xml = marks.inline.as_ref().map(|i| i.xml.clone()).unwrap_or_default();
+                let start = text.len();
+                for ch in slice.chars() {
+                    if ch == PLACEHOLDER {
+                        text.push_str(&xml);
+                    } else {
+                        text.push(ch);
+                    }
+                }
+                marks.inline = None;
+                push_run(&mut runs, text.len() - start, marks);
+            } else {
+                text.push_str(slice);
+                push_run(&mut runs, slice.len(), marks);
+            }
+        }
+        rt.text = text;
+        rt.runs = runs;
+    }
+
+    fn payload(c: &Countdown) -> String {
+        format!(
+            "duration={}\nstart={}\nnotify={}\ncolor={}\nby_date={}\ndhms={},{},{},{}\ndate={}\ntime={}",
+            c.duration, c.start, c.notify, c.color, c.by_date, c.dhms[0], c.dhms[1], c.dhms[2], c.dhms[3], c.date, c.time
+        )
+    }
+
+    // ---- 读
+
+    fn decode_blocks(blocks: &mut [Block]) {
+        for block in blocks.iter_mut() {
+            if let BlockKind::Code { .. } = &block.kind
+                && let Some(c) = parse_payload(&block.text.text)
+            {
+                block.kind = BlockKind::Countdown(c);
+                block.text = RichText::default();
+                block.children.clear();
+                continue;
+            }
+            decode_text(&mut block.text);
+            decode_blocks(&mut block.children);
+            if let BlockKind::Table(t) = &mut block.kind {
+                for row in &mut t.rows {
+                    for cell in row {
+                        decode_blocks(&mut cell.blocks);
+                    }
+                }
+            }
+        }
+    }
+
+    fn decode_text(rt: &mut RichText) {
+        if !rt.text.contains("<time ") {
+            return;
+        }
+        let tokens = time_tokens(&rt.text);
+        if tokens.is_empty() {
+            return;
+        }
+        let starts: Vec<usize> = {
+            let mut at = 0;
+            rt.runs
+                .iter()
+                .map(|run| {
+                    let start = at;
+                    at += run.len;
+                    start
+                })
+                .collect()
+        };
+        let mut text = String::with_capacity(rt.text.len());
+        let mut runs: Vec<Run> = Vec::new();
+        let (mut i, mut run_ix, mut token_ix) = (0, 0, 0);
+        while i < rt.text.len() {
+            if let Some((_, end, reminder)) = tokens.get(token_ix).filter(|t| t.0 == i) {
+                while run_ix + 1 < starts.len() && i >= starts[run_ix + 1] {
+                    run_ix += 1;
+                }
+                let mut marks = rt.runs[run_ix].marks.clone();
+                marks.inline = Some(crate::docxml::to_inline(InlineKind::Reminder(*reminder)));
+                text.push(PLACEHOLDER);
+                push_run(&mut runs, PLACEHOLDER.len_utf8(), marks);
+                i = *end;
+                token_ix += 1;
+                continue;
+            }
+            while run_ix + 1 < starts.len() && i >= starts[run_ix + 1] {
+                run_ix += 1;
+            }
+            let ch = rt.text[i..].chars().next().unwrap_or_default();
+            let marks = rt.runs[run_ix].marks.clone();
+            text.push(ch);
+            push_run(&mut runs, ch.len_utf8(), marks);
+            i += ch.len_utf8();
+        }
+        rt.text = text;
+        rt.runs = runs;
+    }
+
+    fn parse_payload(s: &str) -> Option<Countdown> {
+        let mut lines = s.lines();
+        if lines.next()?.trim() != MARKER {
+            return None;
+        }
+        let mut c = Countdown::default();
+        for line in lines {
+            let Some((key, value)) = line.split_once('=') else {
+                continue;
+            };
+            let value = value.trim();
+            match key.trim() {
+                "duration" => c.duration = value.parse().ok()?,
+                "start" => c.start = value.parse().ok()?,
+                "notify" => c.notify = matches!(value, "true" | "1"),
+                "color" => c.color = value.to_string(),
+                "by_date" => c.by_date = matches!(value, "true" | "1"),
+                "dhms" => {
+                    for (i, part) in value.split(',').take(4).enumerate() {
+                        c.dhms[i] = part.trim().parse().ok()?;
+                    }
+                }
+                "date" => c.date = value.to_string(),
+                "time" => c.time = value.to_string(),
+                _ => {}
+            }
+        }
+        Some(c)
+    }
+
+    /// `<time …>label</time>` 的范围与它表示的提醒。
+    fn time_tokens(text: &str) -> Vec<(usize, usize, InlineReminder)> {
+        let mut out = Vec::new();
+        let mut from = 0;
+        while let Some(offset) = text[from..].find("<time ") {
+            let start = from + offset;
+            let Some(close) = text[start..].find("</time>") else {
+                break;
+            };
+            let end = start + close + "</time>".len();
+            if let Some(reminder) = parse_time(&text[start..end]) {
+                out.push((start, end, reminder));
+            }
+            from = end;
+        }
+        out
+    }
+
+    fn parse_time(xml: &str) -> Option<InlineReminder> {
+        let expire = attr(xml, "expire-time")?.trim().parse().ok()?;
+        let notify = attr(xml, "notify-time")
+            .and_then(|v| v.trim().parse().ok())
+            .unwrap_or(expire);
+        Some(InlineReminder {
+            expire,
+            notify,
+            should_notify: attr(xml, "should-notify") != Some("false"),
+            whole_day: attr(xml, "is-whole-day") == Some("true"),
+        })
+    }
+
+    fn attr<'a>(xml: &'a str, name: &str) -> Option<&'a str> {
+        let pat = format!("{name}=\"");
+        let start = xml.find(&pat)? + pat.len();
+        let rest = &xml[start..];
+        Some(&rest[..rest.find('"')?])
+    }
+
+    fn push_run(runs: &mut Vec<Run>, len: usize, marks: Marks) {
+        if len == 0 {
+            return;
+        }
+        match runs.last_mut() {
+            Some(last) if last.marks == marks => last.len += len,
+            _ => runs.push(Run { len, marks }),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::persist;
+    use crate::model::{
+        Block, BlockKind, Countdown, Document, InlineKind, InlineReminder, Marks, RichText,
+    };
+
+    fn round_trip(doc: Document) -> Document {
+        let mut copy = doc;
+        persist::encode(&mut copy);
+        let markdown = crate::markdown::export(
+            &copy,
+            &crate::markdown::Options {
+                in_place: true,
+                ..Default::default()
+            },
+        )
+        .text;
+        let mut back = crate::markdown::parse_file(&markdown, "", None);
+        persist::decode(&mut back);
+        back
+    }
+
+    #[test]
+    fn countdown_survives_markdown() {
+        let countdown = Countdown {
+            duration: 3600.5,
+            start: 1_700_000_000_000,
+            notify: false,
+            color: "#FF8800".into(),
+            by_date: true,
+            dhms: [1, 2, 3, 4],
+            date: "2026-10-23".into(),
+            time: "14:00".into(),
+        };
+        let doc = Document {
+            blocks: vec![Block::new(
+                BlockKind::Countdown(countdown.clone()),
+                RichText::default(),
+            )],
+            ..Default::default()
+        };
+        match &round_trip(doc).blocks[0].kind {
+            BlockKind::Countdown(back) => assert_eq!(back, &countdown),
+            other => panic!("countdown came back as {other:?}"),
+        }
+    }
+
+    #[test]
+    fn inline_reminder_survives_markdown() {
+        let reminder = InlineReminder {
+            expire: 1_761_200_000_000,
+            notify: 1_761_199_700_000,
+            should_notify: false,
+            whole_day: true,
+        };
+        let mut text = RichText::default();
+        text.push("前 ", Marks::default());
+        text.push(
+            "\u{fffc}",
+            Marks {
+                inline: Some(crate::docxml::to_inline(InlineKind::Reminder(reminder))),
+                ..Default::default()
+            },
+        );
+        text.push(" 后", Marks::default());
+        let doc = Document {
+            blocks: vec![Block::new(BlockKind::Text, text)],
+            ..Default::default()
+        };
+        let back = round_trip(doc);
+        let block = &back.blocks[0];
+        assert_eq!(block.text.text, "前 \u{fffc} 后");
+        let inline = block
+            .text
+            .spans()
+            .find_map(|(_, marks)| marks.inline.clone())
+            .expect("the reminder should come back as an inline object");
+        assert!(matches!(inline.kind, InlineKind::Reminder(r) if r == reminder));
+    }
 }

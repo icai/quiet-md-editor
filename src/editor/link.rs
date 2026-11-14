@@ -280,7 +280,7 @@ impl Editor {
             (p.x, bottom)
         };
         self.probed(super::overlays::Probe::Point(Pos::new(block, range.start)));
-        // The input: 30 tall, radius 9, white with a hairline, the
+        // The input: 30 tall, radius 6, white with a hairline, the
         // accent rim only while focused.
         let input = |field: &Entity<TextField>| {
             let focused = field.read(cx).is_focused(window);
@@ -290,7 +290,7 @@ impl Editor {
                 .px(px(10.))
                 .flex()
                 .items_center()
-                .rounded(px(9.))
+                .rounded(px(ROW_RADIUS))
                 .bg(crate::theme::raised(Theme::bg_body()))
                 .border_1()
                 .border_color(if focused { Theme::primary() } else { Theme::line_border() })
@@ -298,7 +298,7 @@ impl Editor {
         };
         let label = |t: &'static str| div().h(px(30.)).mr(px(8.)).flex().items_center().text_size(px(13.)).child(t);
         let ok = self.link_input_ok(cx);
-        // The primary button: accent, white 13pt semibold, radius 9.
+        // The primary button: accent, white 13pt semibold, radius 6.
         let button = div()
             .id("link-ok")
             .ml(px(16.))
@@ -308,15 +308,15 @@ impl Editor {
             .flex()
             .items_center()
             .justify_center()
-            .rounded(px(9.))
+            .rounded(px(ROW_RADIUS))
             .text_size(px(13.))
             .font_weight(FontWeight::SEMIBOLD)
             .text_color(gpui::white())
             .bg(if ok { Theme::primary() } else { theme::ca(craft::B500, 0.4) })
             .when(ok, |d| {
                 d.cursor_pointer()
-                    .hover(|s| s.bg(theme::c(craft::B600)))
-                    .active(|s| s.bg(theme::c(craft::B700)))
+                    .hover(|s| s.bg(theme::accent_hover()))
+                    .active(|s| s.bg(theme::accent_active()))
                     .on_click(cx.listener(|e, _, window, cx| e.submit_link(window, cx)))
             })
             .when(!ok, |d| d.cursor(CursorStyle::OperationNotAllowed))

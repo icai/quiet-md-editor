@@ -278,13 +278,13 @@ impl Editor {
 
         let field_on = self.emoji_search_active && self.emoji_field.read(cx).is_focused(window);
         let has_text = !self.emoji_field.read(cx).text.is_empty();
-        // The search box: radius 9, white, hairline; the accent once active.
+        // The search box: radius 6, white, hairline; the accent once active.
         let search = div()
             .id("emoji-search")
             .relative()
             .w(px(363.))
             .h(px(36.))
-            .rounded(px(9.))
+            .rounded(px(ROW_RADIUS))
             .bg(crate::theme::raised(Theme::bg_body()))
             .border_1()
             .border_color(if field_on { Theme::primary() } else { Theme::line_border() })
@@ -332,11 +332,11 @@ impl Editor {
                     cx.notify();
                 }),
             );
-        // 随机: a white button (hairline, 1px drop, radius 9).
+        // 随机: a white button (hairline, 1px drop, radius 6).
         let random = div()
             .id("emoji-random")
             .size(px(36.))
-            .rounded(px(9.))
+            .rounded(px(ROW_RADIUS))
             .bg(crate::theme::raised(Theme::bg_body()))
             .border_1()
             .border_color(Theme::button_border())

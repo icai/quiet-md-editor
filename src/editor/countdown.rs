@@ -10,7 +10,7 @@ use super::view::{Editor, Menu};
 use crate::input::{TextField, TextFieldEvent};
 use crate::model::{Block, BlockId, BlockKind, COUNTDOWN_COLORS, Countdown};
 use crate::editor_theme::{self as theme, Theme, craft};
-use crate::editor_ui::{ROW_RADIUS, TipExt, ToastKind, icon, popover};
+use crate::editor_ui::{MENU_RADIUS, ROW_RADIUS, TipExt, ToastKind, icon, popover};
 use gpui::{prelude::FluentBuilder, *};
 use std::{
     cell::RefCell,
@@ -594,7 +594,7 @@ impl Editor {
                 .p(px(16.))
                 .border_1()
                 .border_color(if active { accent() } else { Theme::line_border() })
-                .rounded(px(10.))
+                .rounded(px(MENU_RADIUS))
                 .when(!active, |d| d.cursor_pointer().hover(|s| s.border_color(rim_hover())))
         };
         let title = |on: bool, label: &'static str| {
@@ -617,7 +617,7 @@ impl Editor {
                 .items_center()
                 .overflow_hidden()
                 .border_1()
-                .rounded(px(8.))
+                .rounded(px(ROW_RADIUS))
                 .cursor_pointer()
                 .when(by_date, |d| d.bg(theme::c(craft::N200)).border_color(Theme::line_border()))
                 .when(!by_date, |d| {
@@ -675,7 +675,7 @@ impl Editor {
             .flex()
             .items_center()
             .border_1()
-            .rounded(px(8.))
+            .rounded(px(ROW_RADIUS))
             .cursor_pointer()
             .when(!by_date, |d| d.bg(theme::c(craft::N200)).border_color(Theme::line_border()).text_color(theme::c(craft::N500)))
             .when(by_date, |d| {
@@ -737,7 +737,7 @@ impl Editor {
                 .px(px(14.))
                 .flex()
                 .items_center()
-                .rounded(px(9.))
+                .rounded(px(ROW_RADIUS))
                 .border_1()
                 .cursor_pointer()
                 .line_height(px(20.))
@@ -747,8 +747,8 @@ impl Editor {
                         .border_color(accent())
                         .text_color(gpui::white())
                         .font_weight(FontWeight::SEMIBOLD)
-                        .hover(|s| s.bg(theme::c(craft::B600)).border_color(theme::c(craft::B600)))
-                        .active(|s| s.bg(theme::c(craft::B700)).border_color(theme::c(craft::B700)))
+                        .hover(|s| s.bg(theme::accent_hover()).border_color(theme::accent_hover()))
+                        .active(|s| s.bg(theme::accent_active()).border_color(theme::accent_active()))
                 })
                 .when(!primary, |d| {
                     d.bg(crate::theme::raised(gpui::white())).border_color(Theme::button_border()).shadow(theme::shadow_button()).hover(|s| s.bg(theme::c(craft::N100))).active(|s| s.bg(theme::c(craft::N200)))
@@ -794,18 +794,18 @@ impl Editor {
             .flex()
             .items_center()
             .justify_center()
-            .rounded(px(8.))
+            .rounded(px(ROW_RADIUS))
             .cursor_pointer()
             .hover(|s| s.bg(Theme::fill_hover_strong()))
             .active(|s| s.bg(Theme::fill_pressed()))
             .child(icon("x", 18., Theme::icon()))
             .on_click(cx.listener(|e, _, window, cx| e.close_countdown(window, cx)));
-        // The dialog: white, radius 16, the deep soft drop; 13pt body.
+        // The dialog: white, radius 10 (the host's card radius), the deep soft drop; 13pt body.
         let dialog = div()
             .id("cd-dialog")
             .relative()
             .w(px(600.))
-            .rounded(px(16.))
+            .rounded(px(MENU_RADIUS))
             .bg(crate::theme::raised(Theme::bg_body()))
             .shadow(theme::shadow_dialog())
             .occlude()
@@ -994,7 +994,7 @@ impl Editor {
                 let sel = (y, m, dd) == d.date;
                 let today = (y, m, dd) == (ty, tm, td);
                 let inside = (y, m) == (vy, vm);
-                // Day cells: radius 8; the chosen day on the accent, today in
+                // Day cells: radius 6; the chosen day on the accent, today in
                 // accent semibold, a grey hover.
                 row = row.child(
                     div()
@@ -1003,7 +1003,7 @@ impl Editor {
                         .flex()
                         .items_center()
                         .justify_center()
-                        .rounded(px(8.))
+                        .rounded(px(ROW_RADIUS))
                         .text_size(px(13.))
                         .cursor_pointer()
                         .text_color(if sel {

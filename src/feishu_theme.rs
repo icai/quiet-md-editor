@@ -242,7 +242,7 @@ pub fn heading_metrics(level: u8) -> BlockMetrics {
 
 pub const TITLE: BlockMetrics = BlockMetrics { size: 34.0, line_height: 55.25, mt: 0.0, mb: 0.0 };
 
-pub use crate::theme::{craft, ca, mix, ta, shadow_button};
+pub use crate::theme::{craft, ca, mix, ta, shadow_button, accent, accent_active, accent_hover, accent_tint};
 
 impl Theme { pub fn link_hover() -> Hsla { c(ud::old::B600) } }
 

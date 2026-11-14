@@ -252,7 +252,7 @@ impl Editor {
                     cx.notify();
                 }))
         };
-        // The input: 30 tall, radius 9, white, hairline; accent while focused.
+        // The input: 30 tall, radius 6, white, hairline; accent while focused.
         let input = |field: &Entity<TextField>, suffix: Option<String>| {
             let focused = field.read(cx).is_focused(window);
             div()
@@ -261,7 +261,7 @@ impl Editor {
                 .flex()
                 .items_center()
                 .gap(px(8.))
-                .rounded(px(9.))
+                .rounded(px(ROW_RADIUS))
                 .bg(crate::theme::raised(Theme::bg_body()))
                 .border_1()
                 .border_color(if focused { Theme::primary() } else { Theme::line_border() })
@@ -273,7 +273,7 @@ impl Editor {
         let label = |s: &'static str| div().text_size(px(13.)).line_height(px(20.)).text_color(Theme::text()).child(s);
         let enabled = n > 0;
         // Primary: the accent, white semibold; secondary: a white
-        // button (hairline, 1px drop). Both 30 tall, radius 9.
+        // button (hairline, 1px drop). Both 30 tall, radius 6.
         let button = |id: &'static str, text: &'static str, primary: bool| {
             let (bg, border, color) = match (primary, enabled) {
                 (true, true) => (Theme::primary(), Theme::primary(), gpui::white()),
@@ -289,7 +289,7 @@ impl Editor {
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded(px(9.))
+                .rounded(px(ROW_RADIUS))
                 .border_1()
                 .border_color(border)
                 .bg(bg)
@@ -299,7 +299,7 @@ impl Editor {
                 .text_color(color)
                 .when(enabled, |d| {
                     d.cursor_pointer().hover(move |s| {
-                        if primary { s.bg(theme::c(craft::B600)).border_color(theme::c(craft::B600)) } else { s.bg(theme::c(craft::N100)) }
+                        if primary { s.bg(theme::accent_hover()).border_color(theme::accent_hover()) } else { s.bg(theme::c(craft::N100)) }
                     })
                 })
                 .when(!enabled, |d| d.cursor(CursorStyle::OperationNotAllowed))

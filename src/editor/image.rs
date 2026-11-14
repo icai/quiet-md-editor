@@ -1823,7 +1823,7 @@ impl Editor {
             .id("lb-pill")
             .h(px(44.))
             .px(px(10.))
-            .rounded(px(12.))
+            .rounded(px(14.))
             .bg(theme::ca(craft::N950, 0.78))
             .border_1()
             .border_color(theme::rgbaf(255, 255, 255, 0.1))

@@ -124,10 +124,10 @@ fn meta_entry(id: &'static str, ic: &'static str, label: &'static str) -> Statef
 
 /// The toolbar's small buttons on the image:
 /// white with a hairline and a 1px drop, or (`primary`, 确认) the accent in
-/// white semibold; radius 9.
+/// white semibold; radius 6.
 fn toolbar_button(id: &'static str, label: &'static str, primary: bool) -> Stateful<Div> {
     let (bg, hover, active, rim, color) = if primary {
-        (Theme::primary(), theme::c(craft::B600), theme::c(craft::B700), Theme::primary(), gpui::white())
+        (Theme::primary(), theme::accent_hover(), theme::accent_active(), Theme::primary(), gpui::white())
     } else {
         (theme::ta(255, 255, 255, 0.92), theme::ta(255, 255, 255, 1.), theme::c(craft::N100), Theme::button_border(), Theme::text())
     };
@@ -142,7 +142,7 @@ fn toolbar_button(id: &'static str, label: &'static str, primary: bool) -> State
         .items_center()
         .border_1()
         .border_color(rim)
-        .rounded(px(9.))
+        .rounded(px(6.))
         .shadow(theme::shadow_button())
         .text_size(px(13.))
         .line_height(px(18.))
@@ -547,7 +547,7 @@ impl Editor {
                         .id("cover-upload")
                         .min_w(px(270.))
                         .px(px(16.))
-                        .rounded(px(9.))
+                        .rounded(px(6.))
                         .text_size(px(13.))
                         .line_height(px(30.))
                         .font_weight(FontWeight::SEMIBOLD)
@@ -555,8 +555,8 @@ impl Editor {
                         .justify_center()
                         .bg(Theme::primary())
                         .shadow(theme::shadow_button())
-                        .hover(|s| s.bg(theme::c(craft::B600)))
-                        .active(|s| s.bg(theme::c(craft::B700)))
+                        .hover(|s| s.bg(theme::accent_hover()))
+                        .active(|s| s.bg(theme::accent_active()))
                         .text_color(gpui::white())
                         .cursor_pointer()
                         .child(crate::settings::text("quiet_md.upload.image"))

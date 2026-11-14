@@ -145,6 +145,91 @@ pub fn c(hex: u32) -> Hsla {
     adapt(rgb(hex).into())
 }
 
+// ---- 宿主品牌色
+//
+// quiet-md 原本把主色写死在主题里（蓝色 B500）。嵌入宿主后，勾选框、选中、
+// 拖放条、主按钮都应该跟着宿主的「主色方案」走，所以这里留一个覆盖位：
+// 宿主在启动 / 换色时调用 [`set_accent`]，编辑器读 token 时自动改用它。
+// `0` 表示未设置，行为与引入覆盖前完全一致（仍是主题自带的主色）。
+
+/// `(base, hover)` 打包成一个 u64；`0` = 未设置。
+static ACCENT_LIGHT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static ACCENT_DARK: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// 设置宿主品牌色（亮 / 暗两套，各含 base 与 hover）。
+pub fn set_accent(light: (u32, u32), dark: (u32, u32)) {
+    let pack = |(base, hover): (u32, u32)| (u64::from(base) << 32) | u64::from(hover);
+    ACCENT_LIGHT.store(pack(light), Ordering::Relaxed);
+    ACCENT_DARK.store(pack(dark), Ordering::Relaxed);
+}
+
+/// 当前外观下的宿主品牌色；未设置时 `None`。
+pub fn accent() -> Option<Hsla> {
+    let packed = if dark() {
+        ACCENT_DARK.load(Ordering::Relaxed)
+    } else {
+        ACCENT_LIGHT.load(Ordering::Relaxed)
+    };
+    (packed != 0).then(|| rgb((packed >> 32) as u32).into())
+}
+
+/// 主按钮 hover：宿主给了配套值就用它，否则退回主题原来的 B600。
+pub fn accent_hover() -> Hsla {
+    accent_hover_value().map_or_else(|| c(craft::B600), |hover| rgb(hover).into())
+}
+
+/// 主按钮按下态：在 hover 上再压 18%（暗色往白走，保证可见）。
+pub fn accent_active() -> Hsla {
+    let Some(hover) = accent_hover_value() else {
+        return c(craft::B700);
+    };
+    let rgba: Rgba = rgb(hover).into();
+    let Rgba { r, g, b, a } = rgba;
+    let target = if dark() { 1.0 } else { 0.0 };
+    let blend = |v: f32| v + (target - v) * 0.18;
+    Rgba {
+        r: blend(r),
+        g: blend(g),
+        b: blend(b),
+        a,
+    }
+    .into()
+}
+
+fn accent_hover_value() -> Option<u32> {
+    let packed = if dark() {
+        ACCENT_DARK.load(Ordering::Relaxed)
+    } else {
+        ACCENT_LIGHT.load(Ordering::Relaxed)
+    };
+    (packed != 0).then_some(packed as u32)
+}
+
+/// 品牌色的淡底（选中行、选中项）。
+pub fn accent_tint(alpha: f32) -> Hsla {
+    accent().map_or_else(|| c(craft::B500).opacity(alpha), |a| a.opacity(alpha))
+}
+
+/// 文档 token 的品牌色覆盖：宿主设了主色时，把与强调色相关的 token
+/// 换成宿主色（透明度沿用原来的比例），其余 token 原样返回。
+pub fn accent_override(name: &str, base: Hsla) -> Hsla {
+    let Some(accent) = accent() else { return base };
+    match name {
+        "primary" | "primary_500" | "caret" | "pinned" | "menu_highlight"
+        | "sidebar_field_edge" => accent,
+        "primary_fill_1" | "size_cell_disabled" => accent.opacity(0.10),
+        "fill_turninto_active" => accent.opacity(0.14),
+        "selection" => accent.opacity(0.24),
+        "block_hover" => accent.opacity(0.08),
+        "block_selected" => accent.opacity(0.14),
+        "code_hover_ring" => accent.opacity(0.35),
+        "size_cell_active" => accent.opacity(0.45),
+        "table_bar_selected" => accent.opacity(0.25),
+        "sidebar_field_ring" => accent.opacity(0.16),
+        _ => base,
+    }
+}
+
 /// A surface above the page (menus, dialogs, toasts, buttons, the picked
 /// segment): `light` in the light look; in dark mode a step lighter than the
 /// page, as raised surfaces are.
