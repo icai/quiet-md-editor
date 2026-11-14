@@ -295,6 +295,16 @@ impl Editor {
             }
             self.reveal = Some((super::render::Reveal::Block(id), 0));
         }
+        // 嵌入宿主时编辑器不自己滚（高度等于内容，滚动归宿主的容器）：
+        // 把目标标题的窗口纵坐标冒给宿主，由宿主的滚动容器定位。
+        let y = if id == TITLE {
+            Some(0.)
+        } else {
+            self.block_rect(id).map(|b| f32::from(b.top()))
+        };
+        if let Some(y) = y {
+            cx.emit(super::view::EditorEvent::ScrollTo(y));
+        }
         cx.notify();
     }
 

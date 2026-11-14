@@ -20,6 +20,11 @@ use std::time::Duration;
 
 pub enum EditorEvent {
     Changed,
+    /// 在文档最开头再按退格（无可删内容）：宿主可把焦点交回标题。
+    /// 与「标题回车进入正文」成对。
+    BackspaceAtStart,
+    /// 目录点击：目标标题的窗口纵坐标（px）。嵌入宿主时由宿主的滚动容器定位。
+    ScrollTo(f32),
     /// ⌘S: write to disk now instead of waiting for the autosave debounce.
     Save,
     /// Toolbar 更多 → 文档库内搜索: the search dialog with this query.
@@ -531,6 +536,13 @@ impl Editor {
 
     pub fn changed(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.changed_with_scroll(ScrollIntent::RevealCaret, window, cx);
+    }
+
+    /// 文档内容的估算总高度（px）。宿主用它把编辑器撑到整篇高度，让宿主的
+    /// 滚动容器统一滚动（标题和正文一起走），而不是编辑器内部再滚一层。
+    pub fn content_height(&self) -> f32 {
+        let (_, content, _) = self.list.estimated_scroll_metrics();
+        f32::from(content)
     }
 
     /// Pointer edits to an independent target must not scroll to an old caret.
@@ -1616,6 +1628,24 @@ impl Editor {
         } else if self.core.in_block_mode() {
             self.core.delete_selected_blocks();
         } else {
+            // 文档最开头的普通段落再退格：没有可删的内容，交给宿主把焦点
+            // 交回标题（与标题回车进正文对称）。标题 / 列表 / 引用等块类型
+            // 仍先走 `backspace()` 的降级 / 提升逻辑，不抢这一步。
+            let sel = self.core.sel;
+            let at_start = sel.is_collapsed()
+                && sel.head.offset == 0
+                && matches!(self.core.kind_of(sel.head.block), Some(BlockKind::Text))
+                && self
+                    .core
+                    .doc
+                    .blocks
+                    .first()
+                    .is_some_and(|b| b.id == sel.head.block);
+            if at_start {
+                self.toolbar_hidden = true;
+                cx.emit(EditorEvent::BackspaceAtStart);
+                return;
+            }
             self.core.backspace();
         }
         self.toolbar_hidden = true;

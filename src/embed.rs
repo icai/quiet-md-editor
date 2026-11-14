@@ -113,11 +113,21 @@ pub fn set_accent(light: (u32, u32), dark: (u32, u32)) {
     crate::themes::touch();
 }
 
+/// 正文一级标题的字号、行高与字重（宿主把笔记标题对齐到 H1 用）。
+pub fn h1_metrics() -> (f32, f32, f32) {
+    let m = crate::editor_theme::heading_metrics(1);
+    (m.size, m.line_height, crate::editor_theme::heading_weight(1).0)
+}
+
 /// [`EditorView`] 变化事件。
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum EditorViewEvent {
     /// 文档内容变了（宿主据此标脏 / 落库）。
     Changed,
+    /// 在文档最开头按退格：宿主可以把焦点交回自己的标题输入框。
+    BackspaceAtStart,
+    /// 目录点击：目标标题的窗口纵坐标（px），宿主据此滚动自己的容器。
+    ScrollTo(f32),
 }
 
 /// 把 quiet-md 的 [`Editor`] 包成一个可以直接 `child()` 进宿主容器的实体。
@@ -168,9 +178,14 @@ impl EditorView {
         ));
         let editor = cx.new(|cx| Editor::new(doc, modified, page_width, window, cx));
         let sub = cx.subscribe_in(&editor, window, |this: &mut Self, _, ev: &EditorEvent, _, cx| {
-            if matches!(ev, EditorEvent::Changed) {
-                this.dirty = true;
-                cx.emit(EditorViewEvent::Changed);
+            match ev {
+                EditorEvent::Changed => {
+                    this.dirty = true;
+                    cx.emit(EditorViewEvent::Changed);
+                }
+                EditorEvent::BackspaceAtStart => cx.emit(EditorViewEvent::BackspaceAtStart),
+                EditorEvent::ScrollTo(y) => cx.emit(EditorViewEvent::ScrollTo(*y)),
+                _ => {}
             }
         });
         Self {
@@ -218,6 +233,12 @@ impl EditorView {
     /// 当前文档（宿主自己序列化时用）。
     pub fn document(&self, cx: &App) -> Document {
         self.editor.read(cx).core.doc.clone()
+    }
+
+    /// 正文内容的估算总高度（px）。宿主据此让编辑器按内容长高，把滚动交给
+    /// 自己的容器（标题 + 正文一起滚，滚动条在窗口层）。
+    pub fn content_height(&self, cx: &App) -> f32 {
+        self.editor.read(cx).content_height()
     }
 
     /// 当前文档序列化成 Markdown（宿主落库用）。
