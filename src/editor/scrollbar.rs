@@ -17,6 +17,8 @@ const HIT_W: f32 = 12.;
 pub struct Scrollbar {
     /// The pointer was over the thumb last frame.
     hot: Cell<bool>,
+    /// The pointer was inside the page last frame (embedded overlay rule).
+    inside: Cell<bool>,
     /// While dragging: pointer offset into the thumb, and the content and
     /// thumb heights at the press (held still so the thumb stays under the
     /// pointer as newly measured blocks refine the estimate).
@@ -29,6 +31,8 @@ impl Editor {
         let sb = self.scrollbar.clone();
         let sb2 = sb.clone();
         let list2 = list.clone();
+        let list3 = list.clone();
+        let focus = self.focus.clone();
         canvas(
             move |bounds, window, _| {
                 let (offset, content, view) = list.estimated_scroll_metrics();
@@ -48,8 +52,14 @@ impl Editor {
                 let sb = sb2;
                 let Some((top, h, content, view, hitbox)) = state else {
                     sb.grab.set(None);
+                    sb.inside.set(false);
                     return;
                 };
+                // 嵌入宿主的浮条：编辑器有焦点、指针在正文里、悬停滑轨或拖动
+                // 时显示，失去焦点且指针不在正文才收起 —— 不能一直没有。
+                let focused = focus.is_focused(window);
+                let in_page = list3.viewport_bounds().contains(&window.mouse_position());
+                sb.inside.set(in_page);
                 window.set_cursor_style(CursorStyle::Arrow, &hitbox);
                 let hovered = hitbox.is_hovered(window);
                 sb.hot.set(hovered);
@@ -64,9 +74,9 @@ impl Editor {
                     Theme::scrollbar_thumb()
                 };
                 let thumb = Bounds::new(point(bounds.right() - px(INSET + w), top), size(px(w), h));
-                // 嵌入宿主时跟系统浮条一样：静止不画，指到右缘或拖动才出现，
-                // 免得页面里常驻一根灰色细线。
-                if !crate::settings::embedded() || hovered || dragging {
+                // 嵌入宿主时是浮条：有焦点 / 指针在正文 / 拖动时画出来，
+                // 其余时候收起，免得页面里常驻一根灰色细线。
+                if !crate::settings::embedded() || focused || hovered || dragging || in_page {
                     window.paint_quad(fill(thumb, color).corner_radii(px(w / 2.)));
                 }
 
@@ -100,8 +110,13 @@ impl Editor {
                                 sb.grab.set(None);
                                 window.refresh();
                             }
-                            None if hitbox.is_hovered(window) != sb.hot.get() => window.refresh(),
-                            None => {}
+                            // 指针进出正文 / 滑轨：重画一次，让浮条出现或收起。
+                            None => {
+                                let inside = list.viewport_bounds().contains(&ev.position);
+                                if inside != sb.inside.get() || hitbox.is_hovered(window) != sb.hot.get() {
+                                    window.refresh();
+                                }
+                            }
                         }
                     }
                 });

@@ -26,6 +26,14 @@ const RESPONSE_MAX: f32 = 265.;
 /// Catalogue padding-top; the pin row (PIN_HEIGHT 40) sits below it.
 const CAT_TOP: f32 = 54.;
 const PIN_H: f32 = 40.;
+/// 目录图标尺寸、与正文列的间距、上边距（都是可调的位置参数）。
+///
+/// 图标挂在正文列左侧：右缘离正文 `PIN_GAP`。展开 / 收起 / 窄屏浮层都共用
+/// 这一个 x，页边距不够时会变成负值，图标落到正文外、宿主内边距里，
+/// 而不是压在文字上。
+const PIN_SIZE: f32 = 24.;
+const PIN_GAP: f32 = 8.;
+const PIN_TOP: f32 = 10.;
 /// Item height: a 22px line plus 8px padding-bottom.
 const ROW_H: f32 = 30.;
 /// Indent per level.
@@ -297,12 +305,16 @@ impl Editor {
         }
         let floating = mode == CatMode::Forced;
         let pinned = self.cat_pinned;
+        // 图标始终贴正文列左侧：展开 / 收起（含窄屏的浮层）都是同一个 x，
+        // 切换时图标不跳。窄屏页边距只有 12px，x 会是负值，图标落在正文外、
+        // 宿主内边距里。
+        let pin_left = self.layout.ml - PIN_GAP - PIN_SIZE;
         let pin = div()
             .id(SharedString::from(format!("cat-pin-{pinned}")))
             .absolute()
-            .left(px(14.))
-            .top(px(10.))
-            .size(px(24.))
+            .left(px(pin_left))
+            .top(px(PIN_TOP))
+            .size(px(PIN_SIZE))
             .rounded(px(4.))
             .flex()
             .items_center()

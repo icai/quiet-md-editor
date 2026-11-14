@@ -19,6 +19,12 @@ const MENU_W: f32 = 247.;
 /// marks, A▾ 44 (gap 8), a full-height divider 12px either side, 更多 24.
 /// Table handle: 44.5 left of the grid, centred on the column-dot row 16.5 above it.
 const TABLE_HANDLE_DX: f32 = 44.5;
+/// 块左侧手柄 / 加号相对正文列的缩进（可调）：手柄 -48、加号 -34；
+/// 可折叠块和引用里的子块再各让 14。页边距不足时会落到负值（正文外），
+/// 嵌入宿主时正好进入宿主内边距，而不是压住文字。
+const HANDLE_DX: f32 = -48.;
+const ADD_DX: f32 = -34.;
+const HANDLE_NEST: f32 = -14.;
 const TABLE_HANDLE_DY: f32 = 16.5 + 13.;
 const TOOLBAR_W: f32 = 1. + 8. + 44. + 17. + 44. + 17. + 6. * 32. + 44. + 25. + 24. + 8. + 1.;
 /// Callout hover bar: one 24px palette button in 10px padding, 1px border;
@@ -287,14 +293,14 @@ impl Editor {
 
     /// The handle's left edge relative to the block (tables aside).
     fn handle_dx(&self, id: BlockId, add: bool) -> f32 {
-        let mut dx = if add { -34. } else { -48. };
+        let mut dx = if add { ADD_DX } else { HANDLE_DX };
         // Foldable blocks leave room for the fold arrow between handle and text.
         if self.core.can_fold(id) {
-            dx -= 14.;
+            dx += HANDLE_NEST;
         }
         // A quote's own children put theirs where the quote's would be.
         if matches!(self.core.parent_of(id).map(|p| &p.kind), Some(BlockKind::Quote)) {
-            dx -= 14.;
+            dx += HANDLE_NEST;
         }
         dx
     }
@@ -1296,8 +1302,10 @@ impl Editor {
         // above the first line box (below the last one when there is no room).
         let viewport = self.list.viewport_bounds();
         let view_top = viewport.top();
-        let pane_left = self.rel(point(viewport.left() + px(8.), px(0.))).x;
-        let pane_right = self.rel(point(viewport.right() - px(8.), px(0.))).x;
+        // 探针坐标是窗口坐标，边界也必须用窗口坐标；混入 `rel()` 的局部
+        // 坐标会在嵌入宿主（编辑器不再位于窗口原点）时把工具条甩到左边。
+        let pane_left = viewport.left() + px(8.);
+        let pane_right = viewport.right() - px(8.);
         // Keep the bar inside the pane on both sides: a selection near the right
         // edge used to push it, and its dropdowns, past the window (#95).
         let x = (hp.x - px(TOOLBAR_W / 2.)).max(pane_left).min((pane_right - px(TOOLBAR_W)).max(pane_left));

@@ -16,6 +16,7 @@ pub(crate) fn lucide(name: &str) -> &str {
         "bin" => "trash",
         "caption" => "captions",
         "caret-down" => "chevron-down",
+        "caret-up" => "chevron-up",
         "circle-filled" => "circle",
         "circle-help" => "circle-question-mark",
         "doc" | "doc-blue" | "doc-blue-lines" | "view-text" => "file-text",
