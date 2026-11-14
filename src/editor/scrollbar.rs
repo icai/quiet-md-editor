@@ -64,7 +64,11 @@ impl Editor {
                     Theme::scrollbar_thumb()
                 };
                 let thumb = Bounds::new(point(bounds.right() - px(INSET + w), top), size(px(w), h));
-                window.paint_quad(fill(thumb, color).corner_radii(px(w / 2.)));
+                // 嵌入宿主时跟系统浮条一样：静止不画，指到右缘或拖动才出现，
+                // 免得页面里常驻一根灰色细线。
+                if !crate::settings::embedded() || hovered || dragging {
+                    window.paint_quad(fill(thumb, color).corner_radii(px(w / 2.)));
+                }
 
                 window.on_mouse_event({
                     let (sb, hitbox) = (sb.clone(), hitbox.clone());
