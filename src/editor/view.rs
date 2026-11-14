@@ -1940,15 +1940,40 @@ impl Editor {
             b
         });
         // HTML that only restates the text (a lone link to it, or the text
-        // itself) pastes as text, so Markdown in it still converts.
-        let restates = |b: &Vec<Block>| match (b.as_slice(), &text) {
-            ([one], Some(t)) => {
-                matches!(one.kind, BlockKind::Text)
-                    && one.children.is_empty()
-                    && one.text.text == t.trim()
-                    && one.text.spans().all(|(_, m)| m.link.as_deref().is_none_or(|l| l == t.trim()) && Marks { link: None, ..m.clone() } == Marks::default())
+        // itself) pastes as text, so Markdown in it still converts. A `<pre>`
+        // or `<div>` holding Markdown source restates it line by line: when
+        // that text carries block markers, reading it as text is what keeps a
+        // table one table instead of paragraphs of pipes.
+        let restates = |b: &Vec<Block>| {
+            let Some(t) = text.as_deref() else { return false };
+            if b.is_empty() || t.trim().is_empty() {
+                return false;
             }
-            _ => false,
+            if b.iter().any(|one| !matches!(one.kind, BlockKind::Text) || !one.children.is_empty()) {
+                return false;
+            }
+            if let [one] = b.as_slice() {
+                // A single block restates the text only if it adds no styling;
+                // rich HTML with the same words must keep its marks.
+                return one.text.text == t.trim()
+                    && one.text.spans().all(|(_, m)| {
+                        m.link.as_deref().is_none_or(|l| l == t.trim()) && Marks { link: None, ..m.clone() } == Marks::default()
+                    });
+            }
+            let joined = b.iter().map(|one| one.text.plain_text()).collect::<Vec<_>>().join("\n");
+            if !crate::paste::has_block_syntax(t) {
+                return false;
+            }
+            let source = t.lines().map(|line| crate::paste::md_inline(line).text).collect::<Vec<_>>().join("\n");
+            let norm = |s: &str| {
+                s.lines()
+                    .map(|line| line.split_whitespace().collect::<Vec<_>>().join(" "))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+                    .trim()
+                    .to_string()
+            };
+            norm(&joined) == norm(&source)
         };
         if plain {
             // ⌘⇧V: 原样粘贴. Markdown markers stay literal here — `# title`
