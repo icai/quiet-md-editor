@@ -1,0 +1,189 @@
+//! 宿主嵌入层。
+//!
+//! 宿主只需要做两件事：
+//!
+//! 1. 启动时调用 [`init`]，告诉 quiet-md 自己的数据目录（偏好、附件都在里面）；
+//! 2. 用 [`EditorView`] 把一段 Markdown 或一篇 `Document` 包成 `Entity`，
+//!    塞进自己的容器里，就像 `gpui-notion` 的 `NotionEditor` 那样。
+//!
+//! 这一层刻意**不依赖 Reminder**：宿主传路径、传语言、传明暗，quiet-md 不反向
+//! 引用宿主，所以 qdiff 之类的其它 app 也能直接用。
+
+use gpui::*;
+use std::path::{Path, PathBuf};
+
+use crate::editor::{Editor, EditorEvent};
+use crate::model::Document;
+use crate::settings::{self, Lang};
+use crate::store::{PageWidth, Store};
+
+/// 宿主启动时调用一次（创建任何编辑器之前）。
+///
+/// `root` 是 quiet-md 库的根目录：`preferences.json`、附件（`.assets/`）都放在
+/// 它下面。这里用 [`Store::pin_root_dir`]，**不会**改写独立 Quiet.md 应用的
+/// `library.json`（那是它自己的库位置）。
+pub fn init(root: PathBuf) {
+    let _ = std::fs::create_dir_all(&root);
+    Store::pin_root_dir(root);
+    settings::load();
+}
+
+/// Reminder 的语言代码（`zh-CN` / `en` / `ja` …）→ quiet-md 的 `Lang`。
+pub fn lang_from(code: &str) -> Lang {
+    let code = code.to_ascii_lowercase();
+    if code.starts_with("zh") {
+        Lang::Zh
+    } else if code.starts_with("ja") {
+        Lang::Ja
+    } else if code.starts_with("ko") {
+        Lang::Ko
+    } else if code.starts_with("es") {
+        Lang::Es
+    } else {
+        Lang::En
+    }
+}
+
+/// 跟随宿主切换界面语言（quiet-md 的文案表是编译进去的，切换即生效）。
+pub fn set_language(code: &str) {
+    settings::show_lang(lang_from(code));
+}
+
+/// 跟随宿主的明暗外观；返回是否真的变了（变了要重绘编辑器）。
+pub fn set_dark(dark: bool) -> bool {
+    let changed = crate::theme::set_dark(dark);
+    if changed {
+        crate::themes::touch();
+    }
+    changed
+}
+
+/// [`EditorView`] 变化事件。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EditorViewEvent {
+    /// 文档内容变了（宿主据此标脏 / 落库）。
+    Changed,
+}
+
+/// 把 quiet-md 的 [`Editor`] 包成一个可以直接 `child()` 进宿主容器的实体。
+///
+/// 排版、块渲染全在 `Editor` 里；这一层只负责：
+/// * 用 Markdown / `Document` 建编辑器；
+/// * 转发焦点；
+/// * 把 `EditorEvent::Changed` 往上冒泡成 [`EditorViewEvent`]。
+pub struct EditorView {
+    editor: Entity<Editor>,
+    /// 从库里打开的文档 id（`from_markdown` / `from_document` 时为 None）。
+    doc_id: Option<String>,
+    dirty: bool,
+    _subs: Vec<Subscription>,
+}
+
+impl EventEmitter<EditorViewEvent> for EditorView {}
+
+impl EditorView {
+    /// 从 Markdown 建一个编辑器（任务备注、临时预览都走这条）。
+    pub fn from_markdown(
+        text: &str,
+        title: &str,
+        modified: u64,
+        page_width: PageWidth,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        let doc = crate::markdown::parse_file(text, title, None);
+        Self::from_document(doc, modified, page_width, window, cx)
+    }
+
+    /// 从已经解析好的 [`Document`] 建编辑器。
+    pub fn from_document(
+        doc: Document,
+        modified: u64,
+        page_width: PageWidth,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
+        // quiet-md 的配色 token 是全局的，这里跟随宿主窗口的明暗同步一次。
+        set_dark(matches!(
+            window.appearance(),
+            WindowAppearance::Dark | WindowAppearance::VibrantDark
+        ));
+        let editor = cx.new(|cx| Editor::new(doc, modified, page_width, window, cx));
+        let sub = cx.subscribe_in(&editor, window, |this: &mut Self, _, ev: &EditorEvent, _, cx| {
+            if matches!(ev, EditorEvent::Changed) {
+                this.dirty = true;
+                cx.emit(EditorViewEvent::Changed);
+            }
+        });
+        Self {
+            editor,
+            doc_id: None,
+            dirty: false,
+            _subs: vec![sub],
+        }
+    }
+
+    /// 从 quiet-md 库里打开一篇文档（`Store::pin_root_dir` 之后可用）。
+    pub fn open(
+        doc_id: &str,
+        page_width: PageWidth,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> anyhow::Result<Self> {
+        let store = Store::open()?;
+        let doc = store.load(doc_id)?;
+        let mut view = Self::from_document(doc, 0, page_width, window, cx);
+        view.doc_id = Some(doc_id.to_string());
+        Ok(view)
+    }
+
+    /// 内部编辑器（宿主想调它的公开 API 时用）。
+    pub fn editor(&self) -> &Entity<Editor> {
+        &self.editor
+    }
+
+    /// 从库里打开的文档 id。
+    pub fn doc_id(&self) -> Option<&str> {
+        self.doc_id.as_deref()
+    }
+
+    /// 自上次创建 / 清脏以来是否有编辑。
+    pub fn is_dirty(&self) -> bool {
+        self.dirty
+    }
+
+    /// 宿主落库后调用。
+    pub fn clear_dirty(&mut self) {
+        self.dirty = false;
+    }
+
+    /// 当前文档（宿主自己序列化时用）。
+    pub fn document(&self, cx: &App) -> Document {
+        self.editor.read(cx).core.doc.clone()
+    }
+
+    /// 只读渲染（阅读模式）：看排版、不接受输入。
+    pub fn set_read_only(&mut self, read_only: bool, cx: &mut Context<Self>) {
+        self.editor.update(cx, |editor, cx| {
+            editor.read_only = read_only;
+            cx.notify();
+        });
+    }
+}
+
+impl Focusable for EditorView {
+    fn focus_handle(&self, cx: &App) -> FocusHandle {
+        self.editor.read(cx).focus.clone()
+    }
+}
+
+impl Render for EditorView {
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().child(self.editor.clone())
+    }
+}
+
+/// 把任意路径转成 quiet-md 可用的库根目录（宿主数据目录下的一层子目录）。
+pub fn library_root(data_dir: impl AsRef<Path>) -> PathBuf {
+    data_dir.as_ref().join("quiet-md")
+}
