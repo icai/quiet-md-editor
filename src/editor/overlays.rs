@@ -36,7 +36,7 @@ pub(super) const FOLD_GAP: f32 = 8.;
 /// 右缘留在 `-FOLD_GAP`，所以左缘 = 正文列 − 箭头宽 − 间隙。
 pub(super) const FOLD_LEFT: f32 = -FOLD_W - FOLD_GAP;
 const TABLE_HANDLE_DY: f32 = 16.5 + 13.;
-const TOOLBAR_W: f32 = 1. + 8. + 44. + 17. + 44. + 17. + 6. * 32. + 44. + 25. + 24. + 8. + 1.;
+const TOOLBAR_W: f32 = 1. + 8. + 44. + 17. + 44. + 17. + 7. * 32. + 44. + 25. + 24. + 8. + 1.;
 /// Callout hover bar: one 24px palette button in 10px padding, 1px border;
 /// it floats 9px above the callout, centred on it.
 const CALLOUT_BAR_W: f32 = 10. + 24. + 10. + 2.;
@@ -334,7 +334,7 @@ impl Editor {
             Some(Menu::Lang { block, selected }) => self.lang_menu(block, selected, window, cx),
             Some(Menu::Emoji { target, selected }) => self.emoji_picker(target, selected, window, cx),
             Some(Menu::CoverEdit) => self.cover_menu(cx),
-            Some(Menu::CoverPick { upload }) => self.cover_panel(upload, window, cx),
+            Some(Menu::CoverPick) => self.cover_panel(window, cx),
             Some(Menu::Button { block, offset }) => self.button_panel(block, offset, window, cx),
             Some(Menu::Reminder { block, offset }) => self.reminder_popover(block, offset, window, cx),
             _ => None,
@@ -1394,7 +1394,7 @@ impl Editor {
         let x_align = x_turn + 44. + 8. + 1. + 8.;
         // The colour panel is wider than the bar's right-hand section, so it is
         // right-aligned inside the bar instead of hanging past its edge (#95).
-        let x_color = f32::min(x_align + 44. + 8. + 1. + 8. + 6. * (24. + 8.), TOOLBAR_W - CALLOUT_PANEL_W - 2.).max(0.);
+        let x_color = f32::min(x_align + 44. + 8. + 1. + 8. + 7. * (24. + 8.), TOOLBAR_W - CALLOUT_PANEL_W - 2.).max(0.);
         let bar = div()
             .h(px(40.))
             .px(px(8.))
@@ -1441,6 +1441,19 @@ impl Editor {
                     ),
             )
             .child(mark_btn("tb-code", "code", crate::settings::text("quiet_md.code.2"), crate::shortcuts::hint("editor::InlineCode", "⌘ + Control + C"), Some(crate::settings::text("quiet_md.code")), Mark::Code, |m| m.code))
+            .child(
+                btn("tb-emoji")
+                    .w(px(24.))
+                    .tip_above(crate::settings::text("quiet_md.emoji"), None)
+                    .child(icon("smile", 18., Theme::icon()))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(|e, _, window, cx| {
+                            cx.stop_propagation();
+                            e.open_emoji_for_selection(window, cx);
+                        }),
+                    ),
+            )
             .when(!self.markdown, |d| d.child(color_btn))
             .child(div().mx(px(4.)).w(px(1.)).h(px(40.)).bg(Theme::line_border()))
             .child(

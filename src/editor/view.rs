@@ -97,9 +97,9 @@ pub enum Menu {
     CellBg,
     /// The LaTeX editor of the equation at `offset`.
     Equation { block: BlockId, offset: usize },
-    /// 编辑封面 and its 选择图片 panel (官方图库 / 本地上传).
+    /// 编辑封面 and its 选择图片 panel (本地上传).
     CoverEdit,
-    CoverPick { upload: bool },
+    CoverPick,
     /// The info row's handle: 选择要展示的文档信息.
     /// 按钮设置 of the button at `offset`.
     Button { block: BlockId, offset: usize },
@@ -734,6 +734,30 @@ impl Editor {
         }
     }
 
+    /// 输入 `:` (a word boundary) opens the emoji picker; picking replaces the
+    /// colon, dismissing leaves it in the text.
+    fn maybe_open_emoji(&mut self, trigger_len: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let h = self.core.sel.head;
+        if h.block == TITLE || self.core.is_code(h.block) || h.offset < trigger_len {
+            return;
+        }
+        if !self.core.kind_of(h.block).is_some_and(|k| k.has_text()) {
+            return;
+        }
+        let trigger = h.offset - trigger_len;
+        let open = self.core.text_of(h.block).is_some_and(|t| {
+            let before = &t.text[..trigger.min(t.len())];
+            before.is_empty() || before.ends_with(char::is_whitespace)
+        });
+        if open {
+            self.toggle_emoji_picker(
+                super::emoji_picker::EmojiTarget::Insert { block: h.block, start: trigger, end: h.offset },
+                window,
+                cx,
+            );
+        }
+    }
+
     /// Keys while the slash menu or the "+" panel is open. Returns true when consumed.
     fn list_menu_key(&mut self, key: ListKey, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if self.mention.is_some() {
@@ -894,6 +918,12 @@ impl Editor {
         }
         self.menu = None;
         self.hover = None;
+        if kind == SlashKind::Emoji {
+            // The trigger is gone; the picker inserts at the caret it left.
+            let at = self.core.sel.head;
+            self.changed(window, cx);
+            return self.toggle_emoji_picker(super::emoji_picker::EmojiTarget::Insert { block: at.block, start: at.offset, end: at.offset }, window, cx);
+        }
         let id = self.core.sel.head.block;
         let empty = self
             .core
@@ -2644,6 +2674,8 @@ impl Editor {
             self.maybe_open_slash(s.len());
         } else if let Some(c) = s.chars().last().filter(|c| matches!(c, '@' | '＠')) {
             self.maybe_open_mention(c.len_utf8());
+        } else if let Some(c) = s.chars().last().filter(|c| matches!(c, ':' | '：')) {
+            self.maybe_open_emoji(c.len_utf8(), window, cx);
         }
         self.toolbar_hidden = true;
         self.goal_x = None;

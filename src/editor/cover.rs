@@ -1,7 +1,6 @@
 //! 文档图标与封面: the header's hover row (添加图标 / 添加封面), the icon
 //! before the title, and the cover above the header with its toolbar,
 //! 编辑封面 menu, 选择图片 panel and drag-to-reposition.
-//! The 官方图库 is our own set of images bundled under `assets/covers`.
 
 use super::emoji;
 use super::emoji_picker::EmojiTarget;
@@ -16,10 +15,6 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
 
-/// 官方图库: (title, file prefix, count) — `covers/<prefix>-<n>.jpg`, with
-/// 236×128 thumbnails under `covers/thumb/`.
-const SERIES: [(&str, &str, usize); 4] = [("渐变", "gradient", 8), ("极光", "aurora", 6), ("山峦", "landscape", 6), ("几何", "geometry", 6)];
-
 const PANEL_W: f32 = 540.;
 
 pub struct CoverUi {
@@ -29,7 +24,6 @@ pub struct CoverUi {
     /// Image and box sizes of the drawn cover (last frame).
     geo: Cell<Option<(f32, f32, f32, f32)>>,
     pub drag: Option<CoverDrag>,
-    gallery_scroll: ScrollHandle,
     task: Option<Task<()>>,
 }
 
@@ -40,7 +34,6 @@ impl CoverUi {
             edit_bounds: Rc::default(),
             geo: Cell::new(None),
             drag: None,
-            gallery_scroll: ScrollHandle::new(),
             task: None,
         }
     }
@@ -90,11 +83,6 @@ pub fn geometry(iw: f32, ih: f32, cw: f32, ch: f32, rx: f32, ry: f32) -> Geo {
 /// 27vh, at most 400.
 pub fn cover_height(window: &Window) -> f32 {
     (f32::from(window.viewport_size().height) * 0.27).min(400.)
-}
-
-fn preset_bytes(name: &str) -> Option<&'static [u8]> {
-    let path = format!("covers/{name}.jpg");
-    crate::assets::FILES.iter().find(|(p, _)| *p == path).map(|(_, b)| *b)
 }
 
 /// The header's icon / cover entry: 28 tall, 16px icon with 4px each side, 13pt
@@ -201,22 +189,8 @@ impl Editor {
         cx.notify();
     }
 
-    fn apply_preset(&mut self, name: &str, cx: &mut Context<Self>) {
-        let Some(bytes) = preset_bytes(name) else { return };
-        match super::image::store_image(bytes, "jpg") {
-            Ok(p) => self.set_cover(Some(Cover { src: p.to_string_lossy().to_string(), x: 0., y: 0. }), cx),
-            Err(msg) => self.toast(msg, cx),
-        }
-    }
-
-    /// 随机: a random series, then a random cover in it.
-    fn random_cover(&mut self, cx: &mut Context<Self>) {
-        let (_, prefix, n) = SERIES[super::menus::random_index(SERIES.len())];
-        self.apply_preset(&format!("{prefix}-{}", super::menus::random_index(n) + 1), cx);
-    }
-
     fn add_cover(&mut self, cx: &mut Context<Self>) {
-        self.open_cover_menu(Some(Menu::CoverPick { upload: false }), cx);
+        self.open_cover_menu(Some(Menu::CoverPick), cx);
     }
 
     fn upload_cover(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -369,7 +343,7 @@ impl Editor {
             let g = geometry(iw, ih, cw, ch, rx, ry);
             picture(&p, g.w.max(g.h)).absolute().left(px(g.ml)).top(px(g.mt)).w(px(g.w)).h(px(g.h)).object_fit(ObjectFit::Fill)
         });
-        let menu_open = matches!(self.menu, Some(Menu::CoverEdit | Menu::CoverPick { .. }));
+        let menu_open = matches!(self.menu, Some(Menu::CoverEdit | Menu::CoverPick));
         let record = self.cover_ui.edit_bounds.clone();
         let toolbar = div()
             .absolute()
@@ -459,7 +433,7 @@ impl Editor {
             .occlude()
             .py(px(crate::editor_ui::MENU_PAD_Y))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(item("cover-pick", "image", crate::settings::text("quiet_md.choose.image")).on_click(cx.listener(|e, _, _, cx| e.open_cover_menu(Some(Menu::CoverPick { upload: false }), cx))))
+            .child(item("cover-pick", "image", crate::settings::text("quiet_md.choose.image")).on_click(cx.listener(|e, _, _, cx| e.open_cover_menu(Some(Menu::CoverPick), cx))))
             .when(loaded, |d| d.child(item("cover-move", "move", crate::settings::text("quiet_md.reposition.image")).on_click(cx.listener(|e, _, _, cx| e.start_cover_drag(cx)))))
             .child(item("cover-remove", "trash-2", crate::settings::text("quiet_md.remove.cover")).on_click(cx.listener(|e, _, _, cx| {
                 e.menu = None;
@@ -468,29 +442,10 @@ impl Editor {
         self.cover_popover_at(el)
     }
 
-    /// 选择图片: 官方图库 / 本地上传, with 随机 and 移除 on the right.
-    pub(super) fn cover_panel(&self, upload: bool, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
+    /// 选择图片: 本地上传, with 移除 on the right.
+    pub(super) fn cover_panel(&self, window: &Window, cx: &mut Context<Self>) -> Option<AnyElement> {
         let a = self.cover_ui.edit_bounds.get()?;
         let h = (f32::from(window.viewport_size().height - a.bottom()) - 17.).clamp(120., 520.);
-        // Tabs: the chosen one semibold in the accent over a 2pt accent bar.
-        let tab = |id: &'static str, label: &'static str, on: bool, to_upload: bool| {
-            div()
-                .id(id)
-                .relative()
-                .h_full()
-                .mr(px(24.))
-                .flex()
-                .items_center()
-                .cursor_pointer()
-                .when(on, |d| {
-                    d.font_weight(FontWeight::SEMIBOLD)
-                        .text_color(Theme::primary())
-                        .child(div().absolute().bottom(px(-0.5)).left_0().right_0().h(px(2.)).rounded(px(1.)).bg(Theme::primary()))
-                })
-                .when(!on, |d| d.text_color(Theme::text_caption()).hover(|s| s.text_color(Theme::text())))
-                .child(label)
-                .on_click(cx.listener(move |e, _, _, cx| e.open_cover_menu(Some(Menu::CoverPick { upload: to_upload }), cx)))
-        };
         let action = |id: &'static str| {
             div()
                 .id(id)
@@ -513,30 +468,20 @@ impl Editor {
             .border_color(Theme::line_divider())
             .text_size(px(13.))
             .text_color(Theme::text())
-            .child(div().h_full().flex().child(tab("cover-tab-gallery", crate::settings::text("quiet_md.gallery"), !upload, false)).child(tab("cover-tab-upload", crate::settings::text("quiet_md.upload"), upload, true)))
+            .child(div().h_full().flex().items_center().child(crate::settings::text("quiet_md.choose.image")))
             .child(
                 div()
                     .h_full()
                     .flex()
                     .items_center()
                     .text_color(Theme::text_caption())
-                    .when(!upload, |d| {
-                        d.child(
-                            action("cover-random")
-                                .child(div().mr(px(4.)).child(icon("shuffle", 16., Theme::icon())))
-                                .child(crate::settings::text("quiet_md.random"))
-                                .on_click(cx.listener(|e, _, _, cx| e.random_cover(cx))),
-                        )
-                        .child(div().mx(px(10.)).w(px(1.)).h(px(16.)).bg(Theme::line_divider()))
-                    })
                     .child(action("cover-panel-remove").child(crate::settings::text("quiet_md.remove")).on_click(cx.listener(|e, _, _, cx| {
                         e.menu = None;
                         e.set_cover(None, cx);
                     }))),
             );
-        let body = if upload {
-            div()
-                .flex_1()
+        let body = div()
+            .flex_1()
                 .flex()
                 .flex_col()
                 .items_center()
@@ -574,52 +519,7 @@ impl Editor {
                         .text_color(Theme::text_caption())
                         .child(crate::settings::text("quiet_md.for.best.results.use.a.2.000.400.image")),
                 )
-                .into_any_element()
-        } else {
-            let mut list = div().pb(px(2.));
-            for (si, (title, prefix, n)) in SERIES.iter().enumerate() {
-                let mut thumbs = div().flex().flex_wrap().pl(px(10.));
-                for i in 1..=*n {
-                    let name = format!("{prefix}-{i}");
-                    thumbs = thumbs.child(
-                        div()
-                            .id(("cover-thumb", si * 100 + i))
-                            .relative()
-                            .w(px(118.))
-                            .h(px(64.))
-                            .mx(px(6.))
-                            .mb(px(10.))
-                            .cursor_pointer()
-                            .child(img(SharedString::from(format!("covers/thumb/{name}.jpg"))).size_full().rounded(px(6.)).object_fit(ObjectFit::Cover))
-                            .child(
-                                // A hairline over the thumbnail; darker under the pointer.
-                                div()
-                                    .id(("cover-thumb-mask", si * 100 + i))
-                                    .absolute()
-                                    .inset_0()
-                                    .rounded(px(6.))
-                                    .border_1()
-                                    .border_color(Theme::swatch_border())
-                                    .hover(|s| s.bg(theme::ca(craft::N1000, 0.15)))
-                                    .active(|s| s.bg(theme::ca(craft::N1000, 0.2))),
-                            )
-                            .on_click(cx.listener(move |e, _, _, cx| e.apply_preset(&name, cx))),
-                    );
-                }
-                list = list
-                    .child(div().mt(px(2.)).mb(px(8.)).pl(px(16.)).h(px(22.)).text_size(px(12.)).line_height(px(22.)).font_weight(FontWeight::SEMIBOLD).text_color(Theme::text_caption()).child(crate::settings::text(title)))
-                    .child(thumbs);
-            }
-            div()
-                .id("cover-gallery")
-                .flex_1()
-                .min_h_0()
-                .mt(px(10.))
-                .overflow_y_scroll()
-                .track_scroll(&self.cover_ui.gallery_scroll)
-                .child(list)
-                .into_any_element()
-        };
+                .into_any_element();
         // The second-level panel: white, hairline, radius 12, the panel drop.
         let el = panel()
             .id("cover-panel")
@@ -639,7 +539,7 @@ impl Editor {
 
 #[cfg(test)]
 mod tests {
-    use super::{SERIES, geometry, preset_bytes, ratio};
+    use super::{geometry, ratio};
 
     #[test]
     fn centred_and_shifted() {
@@ -657,14 +557,5 @@ mod tests {
         let g = geometry(800., 800., 1000., 216., 0., -1.);
         assert!(!g.horizontal);
         assert_eq!(g.mt, -(1000. - 216.));
-    }
-
-    #[test]
-    fn gallery_files_exist() {
-        for (_, prefix, n) in SERIES {
-            for i in 1..=n {
-                assert!(preset_bytes(&format!("{prefix}-{i}")).is_some(), "{prefix}-{i}");
-            }
-        }
     }
 }

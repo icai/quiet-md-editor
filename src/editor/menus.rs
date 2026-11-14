@@ -23,6 +23,8 @@ pub enum SlashKind {
     Button,
     File,
     Reminder,
+    /// 表情符号: opens the emoji picker and inserts at the caret.
+    Emoji,
 }
 
 pub struct SlashItem {
@@ -149,6 +151,13 @@ pub const SLASH_ITEMS: &[SlashItem] = &[
         keywords: &["视频", "文件", "附件", "shipinhuowenjian", "sphwj", "shipin", "wenjian", "fujian", "file", "video", "attachment"],
     },
     SlashItem { kind: SlashKind::Table, label: "表格", icon: "table", color: TEAL, group: 1, keywords: &["table", "biaoge", "bg"] },
+    SlashItem {
+        kind: SlashKind::Emoji,
+        label: "表情符号",
+        icon: "smile", color: YELLOW,
+        group: 1,
+        keywords: &["emoji", "emoticon", "smiley", "biaoqing", "bq", "表情"],
+    },
     SlashItem {
         kind: SlashKind::Grid,
         label: "分栏",

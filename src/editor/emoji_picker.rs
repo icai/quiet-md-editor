@@ -3,6 +3,7 @@
 //! the category bar at the bottom. Rows are laid out by hand (every size is
 //! fixed) so only the visible ones are built.
 
+use super::core::Pos;
 use super::emoji::{self, Emoji, PER_LINE};
 use super::overlays::at;
 use super::view::{Editor, Menu};
@@ -17,6 +18,9 @@ pub enum EmojiTarget {
     Callout(BlockId),
     /// 文档图标: a tab bar (表情符号 only — no 图标 tab) and 移除.
     DocIcon,
+    /// Insert into the text: `start..end` is replaced by the picked emoji
+    /// (the `:` trigger, or the caret after a slash item).
+    Insert { block: BlockId, start: usize, end: usize },
 }
 
 /// 456 wide; the picker's 380 plus 10 of padding above it (no tab bar).
@@ -166,6 +170,19 @@ impl Editor {
         self.emoji_field.update(cx, |f, _| f.hide_caret = !on);
     }
 
+    /// 浮条上的笑脸按钮: replaces the selection (or inserts at the caret when
+    /// the selection spans blocks).
+    pub(super) fn open_emoji_for_selection(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (s, e) = self.core.ordered();
+        let head = self.core.sel.head;
+        let target = if s.block == e.block {
+            EmojiTarget::Insert { block: s.block, start: s.offset, end: e.offset }
+        } else {
+            EmojiTarget::Insert { block: head.block, start: head.offset, end: head.offset }
+        };
+        self.toggle_emoji_picker(target, window, cx);
+    }
+
     /// `record`: picked from the grid (counts for 最近); 随机 doesn't.
     fn pick_emoji(&mut self, target: EmojiTarget, e: &'static Emoji, record: bool, window: &mut Window, cx: &mut Context<Self>) {
         if record {
@@ -175,6 +192,10 @@ impl Editor {
         match target {
             EmojiTarget::Callout(block) => self.set_callout(block, |_, _, _, em| *em = e.char.to_string(), window, cx),
             EmojiTarget::DocIcon => self.pick_doc_icon(Some(e), cx),
+            EmojiTarget::Insert { block, start, end } => {
+                self.core.replace_in_block(block, start.min(end)..start.max(end), e.char);
+                self.changed(window, cx);
+            }
         }
     }
 
@@ -188,6 +209,10 @@ impl Editor {
                 Some(Bounds::new(b.origin + point(px(17.), px(17.)), size(px(24.), px(h))))
             }
             EmojiTarget::DocIcon => self.cover_ui.icon_bounds.get(),
+            EmojiTarget::Insert { block, start, .. } => {
+                let (origin, lh) = self.point_of(Pos::new(block, start))?;
+                Some(Bounds::new(origin, size(px(0.), lh)))
+            }
         }
     }
 
