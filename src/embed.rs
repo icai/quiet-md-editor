@@ -152,6 +152,27 @@ impl EditorView {
         self.editor.read(cx).core.doc.clone()
     }
 
+    /// 当前文档序列化成 Markdown（宿主落库用）。
+    ///
+    /// 用 `in_place`：不写 `# 标题`（标题由宿主单独存），图片 / 文件保留原始
+    /// src，正好和 `from_markdown` 对称。
+    pub fn markdown(&self, cx: &App) -> String {
+        let doc = &self.editor.read(cx).core.doc;
+        crate::markdown::export(
+            doc,
+            &crate::markdown::Options {
+                in_place: true,
+                ..Default::default()
+            },
+        )
+        .text
+    }
+
+    /// 把焦点交给正文（新建笔记 / 列表回车时）。
+    pub fn focus(&self, window: &mut Window, cx: &mut App) {
+        self.focus_handle(cx).focus(window, cx);
+    }
+
     /// 只读渲染（阅读模式）：看排版、不接受输入。
     pub fn set_read_only(&mut self, read_only: bool, cx: &mut Context<Self>) {
         self.editor.update(cx, |editor, cx| {
