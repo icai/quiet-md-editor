@@ -45,7 +45,9 @@ pub fn find_in(text: &RichText, q: &str) -> Vec<Range<usize>> {
 }
 
 const BOX_W: f32 = 404.;
-const BTN_W: f32 = 80.;
+/// Horizontal padding of the find/replace buttons. Their width follows the
+/// localized label instead of being fixed (see the 25 locales in `i18n/`).
+const BTN_PAD_X: f32 = 12.;
 
 impl Editor {
     pub fn open_find(&mut self, replace: bool, window: &mut Window, cx: &mut Context<Self>) {
@@ -234,6 +236,7 @@ impl Editor {
                 .h_full()
                 .flex()
                 .items_center()
+                .whitespace_nowrap()
                 .cursor_pointer()
                 .text_size(px(15.))
                 .text_color(if active { Theme::primary() } else { Theme::text_caption() })
@@ -284,11 +287,12 @@ impl Editor {
             div()
                 .id(id)
                 .flex_none()
-                .w(px(BTN_W))
+                .px(px(BTN_PAD_X))
                 .h(px(30.))
                 .flex()
                 .items_center()
                 .justify_center()
+                .whitespace_nowrap()
                 .rounded(px(ROW_RADIUS))
                 .border_1()
                 .border_color(border)
@@ -305,11 +309,36 @@ impl Editor {
                 .when(!enabled, |d| d.cursor(CursorStyle::OperationNotAllowed))
                 .child(text)
         };
-        let prev = button("find-prev", crate::settings::text("quiet_md.previous.match"), false)
-            .tip_label("Shift + Enter".into(), TipSide::Above)
+        // 上一处/下一处是"在输入框里前后走"，做成 30×30 的图标钮跟在
+        // 输入框右边：文字钮一长（英/德）就会把整排挤到换行，而且它们本来
+        // 就不是提交类操作，不该和"替换全部"抢同一行。
+        let nav = |id: &'static str, name: &'static str, tip: &'static str| {
+            div()
+                .id(id)
+                .flex_none()
+                .size(px(30.))
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(ROW_RADIUS))
+                .border_1()
+                .border_color(Theme::button_border())
+                .bg(Theme::bg_body())
+                .shadow(theme::shadow_button())
+                .when(enabled, |d| {
+                    d.cursor_pointer().hover(move |s| s.bg(theme::c(craft::N100)))
+                })
+                .when(!enabled, |d| d.cursor(CursorStyle::OperationNotAllowed))
+                .child(icon(
+                    name,
+                    16.,
+                    if enabled { Theme::icon() } else { Theme::text_disabled() },
+                ))
+                .tip_label(tip.into(), TipSide::Above)
+        };
+        let prev = nav("find-prev", "chevron-up", "Shift + Enter")
             .on_click(cx.listener(|e, _, window, cx| e.step_find(false, window, cx)));
-        let next = button("find-next", crate::settings::text("quiet_md.next.match"), false)
-            .tip_label("Enter".into(), TipSide::Above)
+        let next = nav("find-next", "chevron-down", "Enter")
             .on_click(cx.listener(|e, _, window, cx| e.step_find(true, window, cx)));
         let body = div()
             .px(px(20.))
@@ -322,7 +351,21 @@ impl Editor {
                     .flex()
                     .flex_col()
                     .when(replace, |d| d.child(label(crate::settings::text("quiet_md.find"))))
-                    .child(div().when(replace, |d| d.mt(px(6.))).child(input(&self.find_field, Some(counter)))),
+                    .child(
+                        div()
+                            .when(replace, |d| d.mt(px(6.)))
+                            .flex()
+                            .items_center()
+                            .gap(px(6.))
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .child(input(&self.find_field, Some(counter))),
+                            )
+                            .child(prev)
+                            .child(next),
+                    ),
             )
             .when(replace, |d| {
                 d.child(
@@ -334,25 +377,31 @@ impl Editor {
                         .child(div().mt(px(6.)).child(input(&self.replace_field, None))),
                 )
             })
-            .child(
-                div()
-                    .mt(px(20.))
-                    .flex()
-                    .justify_end()
-                    .gap(px(8.))
-                    .when(replace, |d| {
-                        d.child(
-                            button("find-replace-all", crate::settings::text("quiet_md.replace.all"), true)
-                                .on_click(cx.listener(|e, _, window, cx| e.replace_all(window, cx))),
+            .when(replace, |d| {
+                d.child(
+                    div()
+                        .mt(px(20.))
+                        .flex()
+                        .justify_end()
+                        .gap(px(8.))
+                        .child(
+                            button(
+                                "find-replace-all",
+                                crate::settings::text("quiet_md.replace.all"),
+                                true,
+                            )
+                            .on_click(cx.listener(|e, _, window, cx| e.replace_all(window, cx))),
                         )
                         .child(
-                            button("find-replace", crate::settings::text("quiet_md.replace"), false)
-                                .on_click(cx.listener(|e, _, window, cx| e.replace_one(window, cx))),
-                        )
-                    })
-                    .child(prev)
-                    .child(next),
-            );
+                            button(
+                                "find-replace",
+                                crate::settings::text("quiet_md.replace"),
+                                false,
+                            )
+                            .on_click(cx.listener(|e, _, window, cx| e.replace_one(window, cx))),
+                        ),
+                )
+            });
         // The popover: the light menu material, hairline, radius 12, and
         // the deeper drop of a second-level panel.
         let el = popover()
