@@ -2,9 +2,9 @@
 //! (design-spec §2–§3). Floating panels are in `overlays.rs`.
 
 use super::core::{self, Pos, TITLE, Unit};
-use super::overlays::{FOLD_LEFT, FOLD_W, HANDLE_NEST};
+use super::overlays::{FOLD_LEFT, FOLD_W, HANDLE_NEST, Probe};
 use super::text::{LayoutCache, RichTextElement, TextSpec};
-use super::view::{BoundsMap, Editor, Menu};
+use super::view::{BoundsMap, Editor, EditorEvent, Menu};
 use crate::model::*;
 use crate::editor_theme::{self as theme, Theme, craft};
 use crate::editor_ui::{TipExt, icon};
@@ -1301,6 +1301,20 @@ impl Editor {
         };
         let targets = r.targets.into_inner();
         self.handle_targets.extend(targets);
+        // 宿主弹窗开着时，文档滚一下提醒 chip 就换位置。宿主那边不会因为
+        // 编辑器滚动而重画，所以新位置要从这里冒上去，浮层才能跟着走。
+        if let Some(p) = self.pending_pick()
+            && let Some(rect) = self.probe(Probe::Button(p))
+            && self.pending_pick_at() != Some(rect.origin)
+        {
+            self.set_pending_pick_at(rect.origin);
+            // 渲染阶段不直接改宿主状态，推到本轮渲染结束后再发。
+            let at = rect.origin;
+            let entity = cx.entity();
+            cx.defer(move |cx| {
+                entity.update(cx, |_, cx| cx.emit(EditorEvent::PickTimeMoved { at }));
+            });
+        }
         let padded = div().w_full().pl(px(self.layout.ml)).pr(px(self.layout.mr)).child(content);
         match cover {
             // The cover spans the whole pane, above the padded header.

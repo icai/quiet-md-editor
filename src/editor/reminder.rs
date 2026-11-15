@@ -6,7 +6,7 @@
 
 use super::core::Pos;
 use super::overlays::{Probe, at};
-use super::view::{Editor, Menu};
+use super::view::{Editor, EditorEvent, Menu};
 use crate::model::InlineReminder;
 use crate::settings::{Lang, localized, translate};
 use crate::input::{TextField, TextFieldEvent};
@@ -281,6 +281,13 @@ pub(super) struct Panel {
 
 pub(super) struct RmUi {
     panel: Option<Panel>,
+    /// 嵌入宿主时点开提醒、把编辑交给宿主弹窗后记下的目标。
+    ///
+    /// 宿主弹窗一打开本弹窗就收起，回填时 `panel` 已经没了，所以目标要单独存。
+    pending: Option<Pos>,
+    /// 宿主弹窗上次拿到的 chip 窗口位置。跟着文档滚动更新，只在真的变了
+    /// 时才冒事件，避免每帧都通知宿主。
+    pending_at: Option<Point<Pixels>>,
     /// 设置时间's search input.
     time: Entity<TextField>,
     /// The two selects (their lists hang under them).
@@ -307,7 +314,7 @@ impl RmUi {
                 }
             }
         });
-        (RmUi { panel: None, time, selects: Default::default(), list: ScrollHandle::new(), _tick: tick }, subs)
+        (RmUi { panel: None, pending: None, pending_at: None, time, selects: Default::default(), list: ScrollHandle::new(), _tick: tick }, subs)
     }
 }
 
@@ -357,6 +364,19 @@ impl Editor {
         }
         self.hide_button_card(cx);
         self.hide_link_card(cx);
+        self.rm.pending = None;
+        self.rm.pending_at = None;
+        // 嵌入宿主时只留宿主那一个弹窗（和任务详情同源）：编辑器不再画月历，
+        // 主色、语言、快捷档位都跟随宿主。
+        if crate::settings::embedded() {
+            if let Some(rect) = self.probed(Probe::Button(p)) {
+                self.rm.pending = Some(p);
+                self.rm.pending_at = Some(rect.origin);
+                cx.emit(EditorEvent::PickTime { at: rect.origin, reminder: r });
+                cx.notify();
+                return;
+            }
+        }
         let (y, m, _) = ymd(r.expire);
         self.rm.panel = Some(Panel { at: p, month: (y, m), drop: None });
         self.sync_reminder_time(&r, cx);
@@ -401,6 +421,41 @@ impl Editor {
         }
         self.sync_reminder_time(&r, cx);
         cx.notify();
+    }
+
+    /// 宿主弹窗确认后回填整条提醒（日期、提前量、是否整天都归宿主掌控）。
+    ///
+    /// 目标来自 [`RmUi::pending`]：宿主弹窗一出来本弹窗就收起了，`panel`
+    /// 已经没了，不能再从那里取位置。
+    pub(crate) fn set_reminder(&mut self, reminder: InlineReminder, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(at_) = self.rm.pending.take() else { return };
+        self.rm.pending_at = None;
+        let Some(old) = self.core.reminder_at(at_) else { return };
+        if reminder != old {
+            self.core.set_reminder(at_, &reminder);
+            self.changed_preserving_viewport(window, cx);
+        }
+        cx.notify();
+    }
+
+    /// 宿主弹窗取消：忘掉目标，不动文档。
+    pub(crate) fn clear_reminder_pick(&mut self, cx: &mut Context<Self>) {
+        self.rm.pending = None;
+        self.rm.pending_at = None;
+        cx.notify();
+    }
+
+    /// 宿主弹窗开着时的那条提醒（供渲染时探测 chip 当前位置）。
+    pub(super) fn pending_pick(&self) -> Option<Pos> {
+        self.rm.pending
+    }
+
+    pub(super) fn pending_pick_at(&self) -> Option<Point<Pixels>> {
+        self.rm.pending_at
+    }
+
+    pub(super) fn set_pending_pick_at(&mut self, at: Point<Pixels>) {
+        self.rm.pending_at = Some(at);
     }
 
     /// Takes a typed time (on Enter, or when focus leaves the field);

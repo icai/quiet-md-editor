@@ -151,6 +151,20 @@ pub fn h1_metrics() -> (f32, f32, f32) {
     (s.size, s.line_height, s.weight)
 }
 
+/// 宿主弹窗要编辑的一条提醒（与文档里的 `InlineReminder` 同形）。
+///
+/// 放在嵌入层是为了让宿主不依赖编辑器的内部模型：日期、提前量、是否整天
+/// 都由宿主弹窗决定，编辑器只负责写回文档。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ReminderEdit {
+    /// 事件发生时刻（毫秒）。
+    pub expire: i64,
+    /// 弹提醒的时刻（毫秒）。
+    pub notify: i64,
+    pub should_notify: bool,
+    pub whole_day: bool,
+}
+
 /// [`EditorView`] 变化事件。
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum EditorViewEvent {
@@ -160,6 +174,70 @@ pub enum EditorViewEvent {
     BackspaceAtStart,
     /// 目录点击：目标标题的窗口纵坐标（px），宿主据此滚动自己的容器。
     ScrollTo(f32),
+    /// 块菜单 / 工具栏的「创建副本」：宿主自己复制当前文档。
+    Duplicate,
+    /// 日期提醒被点开：交给宿主弹窗编辑（两边只留一个弹窗）。
+    ///
+    /// `at` 是提醒 chip 在窗口里的位置，宿主据此摆浮层；`reminder` 是当前值。
+    PickTime {
+        at: Point<Pixels>,
+        reminder: ReminderEdit,
+    },
+    /// 弹窗开着时文档滚动：chip 的新窗口位置。
+    PickTimeMoved { at: Point<Pixels> },
+}
+
+/// 一篇文档里到点要提醒的位置。
+///
+/// 宿主拿它去自己的任务系统里生成真实提醒（到点弹窗），编辑器只负责
+/// 「文档里写了什么」，不负责调度。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NoteAlert {
+    /// `"rm"`：行内日期提醒；`"cd"`：倒计时。
+    pub kind: &'static str,
+    /// 事件发生时刻（毫秒），任务列表里展示的到期时间。
+    pub due_ms: i64,
+    /// 该弹提醒的时刻（毫秒）。
+    pub notify_ms: i64,
+}
+
+fn collect_alerts(blocks: &[crate::model::Block], out: &mut Vec<NoteAlert>) {
+    for b in blocks {
+        if let crate::model::BlockKind::Countdown(cd) = &b.kind {
+            // `duration` 是"设定秒数 + 1"（见 `Countdown` 与 `remaining`），
+            // 显示归零发生在 start + round(duration) 秒。
+            if cd.notify && cd.start > 0 && cd.duration > 0. {
+                let due = cd.start as i64 + (cd.duration.round() as i64) * 1000;
+                out.push(NoteAlert { kind: "cd", due_ms: due, notify_ms: due });
+            }
+        }
+        for (_, marks) in b.text.spans() {
+            let Some(crate::model::Inline {
+                kind: crate::model::InlineKind::Reminder(r),
+                ..
+            }) = marks.inline.as_ref()
+            else {
+                continue;
+            };
+            if r.should_notify {
+                out.push(NoteAlert { kind: "rm", due_ms: r.expire, notify_ms: r.notify });
+            }
+        }
+        collect_alerts(&b.children, out);
+    }
+}
+
+impl EditorView {
+    /// 文档里的提醒（只收开启了提醒的）。
+    ///
+    /// 宿主每次落库后调一次，把结果同步成任务；文档里删掉提醒，任务也就
+    /// 该跟着消失（宿主按 id 前缀做差集）。
+    pub fn alerts(&self, cx: &App) -> Vec<NoteAlert> {
+        let document = self.document(cx);
+        let mut out = Vec::new();
+        collect_alerts(&document.blocks, &mut out);
+        out
+    }
 }
 
 /// 把 quiet-md 的 [`Editor`] 包成一个可以直接 `child()` 进宿主容器的实体。
@@ -217,6 +295,21 @@ impl EditorView {
                 }
                 EditorEvent::BackspaceAtStart => cx.emit(EditorViewEvent::BackspaceAtStart),
                 EditorEvent::ScrollTo(y) => cx.emit(EditorViewEvent::ScrollTo(*y)),
+                EditorEvent::Duplicate => cx.emit(EditorViewEvent::Duplicate),
+                EditorEvent::PickTime { at, reminder } => {
+                    cx.emit(EditorViewEvent::PickTime {
+                        at: *at,
+                        reminder: ReminderEdit {
+                            expire: reminder.expire,
+                            notify: reminder.notify,
+                            should_notify: reminder.should_notify,
+                            whole_day: reminder.whole_day,
+                        },
+                    })
+                }
+                EditorEvent::PickTimeMoved { at } => {
+                    cx.emit(EditorViewEvent::PickTimeMoved { at: *at })
+                }
                 _ => {}
             }
         });
@@ -313,6 +406,36 @@ impl EditorView {
             editor.read_only = read_only;
             cx.notify();
         });
+    }
+
+    /// 宿主弹窗确认后回填整条提醒。
+    ///
+    /// 编辑器自己不弹月历：点开提醒时发 [`EditorViewEvent::PickTime`]，
+    /// 宿主用它那套（与任务详情同源的）弹窗编辑，选完再调这里写回文档。
+    pub fn set_reminder(
+        &self,
+        reminder: ReminderEdit,
+        window: &mut Window,
+        cx: &mut App,
+    ) {
+        self.editor.update(cx, |editor, cx| {
+            editor.set_reminder(
+                crate::model::InlineReminder {
+                    expire: reminder.expire,
+                    notify: reminder.notify,
+                    should_notify: reminder.should_notify,
+                    whole_day: reminder.whole_day,
+                },
+                window,
+                cx,
+            )
+        });
+    }
+
+    /// 宿主弹窗被取消：丢掉待回填的目标，不动文档。
+    pub fn clear_reminder_pick(&self, cx: &mut App) {
+        self.editor
+            .update(cx, |editor, cx| editor.clear_reminder_pick(cx));
     }
 }
 

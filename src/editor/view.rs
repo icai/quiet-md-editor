@@ -45,6 +45,19 @@ pub enum EditorEvent {
     Toast,
     /// A 创建副本 button was clicked.
     Duplicate,
+    /// 日期提醒被点开：整条提醒交给宿主的弹窗编辑。
+    ///
+    /// 嵌入宿主时两边只留一个弹窗（宿主详情栏那个）：主色、语言、快捷档位
+    /// 都是用户正在用的那套。`at` 是 chip 的窗口位置，宿主据此摆浮层。
+    PickTime {
+        at: Point<Pixels>,
+        reminder: InlineReminder,
+    },
+    /// 宿主弹窗开着时文档滚动了：chip 的新窗口位置。
+    ///
+    /// 弹窗是宿主的，编辑器滚自己的列表不会让宿主重画，所以位置变化必须
+    /// 冒上来，否则浮层会停在原地、和 chip 脱开。
+    PickTimeMoved { at: Point<Pixels> },
 }
 
 /// A child page shown by 子页面列表 blocks.
