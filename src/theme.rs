@@ -219,6 +219,7 @@ pub fn accent_override(name: &str, base: Hsla) -> Hsla {
         | "sidebar_field_edge" => accent,
         "primary_fill_1" | "size_cell_disabled" => accent.opacity(0.10),
         "fill_turninto_active" => accent.opacity(0.14),
+        "fill_active" => accent.opacity(0.15),
         "selection" => accent.opacity(0.24),
         "block_hover" => accent.opacity(0.08),
         "block_selected" => accent.opacity(0.14),

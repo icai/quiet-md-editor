@@ -6,7 +6,7 @@ use super::overlays::FOLD_LEFT;
 use super::render::{TOP, flattens, visible_with_gaps};
 use super::view::{Editor, EditorEvent};
 use crate::model::*;
-use crate::feishu_theme::{self as theme, Theme, craft};
+use crate::feishu_theme::{self as theme, Theme};
 use crate::editor_ui::{TipExt, TipSide, icon, ui_text};
 use gpui::{prelude::FluentBuilder, *};
 use std::cell::Cell;
@@ -366,7 +366,7 @@ impl Editor {
             .active(|s| s.bg(theme::ta(31, 35, 41, 0.2)))
             .child(
                 icon(if pinned { "catalogue-collapse" } else { "catalogue-list" }, 18., Theme::icon())
-                    .group_hover("cat-pin", |s| s.text_color(theme::c(craft::old::B500))),
+                    .group_hover("cat-pin", |s| s.text_color(Theme::primary())),
             )
             .tip_label(if pinned { crate::settings::text("quiet_md.hide.table.of.contents") } else { crate::settings::text("quiet_md.show.table.of.contents") }.into(), TipSide::Above)
             .on_click(cx.listener(move |ed, _, _, cx| ed.set_cat_pinned(!pinned, cx)));

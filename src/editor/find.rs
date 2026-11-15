@@ -277,7 +277,7 @@ impl Editor {
         let button = |id: &'static str, text: &'static str, primary: bool| {
             let (bg, border, color) = match (primary, enabled) {
                 (true, true) => (Theme::primary(), Theme::primary(), gpui::white()),
-                (true, false) => (theme::ca(craft::B500, 0.4), gpui::transparent_black(), gpui::white()),
+                (true, false) => (Theme::primary().opacity(0.4), gpui::transparent_black(), gpui::white()),
                 (false, true) => (Theme::bg_body(), Theme::button_border(), Theme::text()),
                 (false, false) => (Theme::bg_body(), Theme::button_border(), Theme::text_disabled()),
             };

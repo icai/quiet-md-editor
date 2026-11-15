@@ -116,6 +116,15 @@ pub const MONO_FONT: &str = crate::theme::MONO_FONT;
 
 pub struct Theme;
 
+/// 强调色相关的取值过一遍宿主的品牌色。
+///
+/// 菜单、按钮、勾选框、拖拽指示线这些界面直接读这个 base，不经过
+/// `editor_theme` 的 token 表；不过这一层，宿主换了主色它们仍会是
+/// 飞书那套蓝色。
+fn ov(name: &str, base: Hsla) -> Hsla {
+    crate::theme::accent_override(name, base)
+}
+
 impl Theme {
     pub fn text() -> Hsla { c(ud::N900) }
     pub fn text_caption() -> Hsla { c(ud::N600) }
@@ -124,10 +133,10 @@ impl Theme {
     pub fn text_disabled() -> Hsla { c(ud::N400) }
     pub fn text_code() -> Hsla { c(ud::N800) }
     pub fn link() -> Hsla { c(ud::B500) }
-    pub fn primary() -> Hsla { c(ud::B600) }
-    pub fn primary_500() -> Hsla { c(ud::B500) }
+    pub fn primary() -> Hsla { ov("primary", c(ud::B600)) }
+    pub fn primary_500() -> Hsla { ov("primary_500", c(ud::B500)) }
     /// `--primary-fill-solid-01`.
-    pub fn primary_fill_1() -> Hsla { c(ud::B50) }
+    pub fn primary_fill_1() -> Hsla { ov("primary_fill_1", c(ud::B50)) }
     pub fn bg_body() -> Hsla { c(ud::N00) }
     pub fn bg_overlay() -> Hsla { c(ud::N50) }
     /// `--bg-content-base`: the gray behind search result cards.
@@ -136,22 +145,22 @@ impl Theme {
     pub fn fill_hover() -> Hsla { ta(31, 35, 41, 0.08) }
     pub fn fill_hover_strong() -> Hsla { ta(31, 35, 41, 0.10) }
     pub fn fill_pressed() -> Hsla { ta(31, 35, 41, 0.12) }
-    pub fn fill_active() -> Hsla { ta(20, 86, 240, 0.15) }
-    pub fn fill_turninto_active() -> Hsla { c(ud::B100) }
-    pub fn selection() -> Hsla { ta(20, 86, 240, 0.18) }
+    pub fn fill_active() -> Hsla { ov("fill_active", ta(20, 86, 240, 0.15)) }
+    pub fn fill_turninto_active() -> Hsla { ov("fill_turninto_active", c(ud::B100)) }
+    pub fn selection() -> Hsla { ov("selection", ta(20, 86, 240, 0.18)) }
     /// `--ccmtoken-doc-block-bg-hover`: a block whose handle menu is open
     /// (`.block.hovered`, radius 8), a selected table's cells.
-    pub fn block_hover() -> Hsla { ta(20, 86, 240, 0.10) }
+    pub fn block_hover() -> Hsla { ov("block_hover", ta(20, 86, 240, 0.10)) }
     /// `--ccmtoken-doc-block-bg-selected`: selected blocks' `.selected-mask` (radius 6).
-    pub fn block_selected() -> Hsla { ta(20, 86, 240, 0.18) }
+    pub fn block_selected() -> Hsla { ov("block_selected", ta(20, 86, 240, 0.18)) }
     /// Handle while hovered / its menu is open (fill-hover over white, opaque).
     pub fn handle_active() -> Hsla { c(ud::N200) }
     /// Insert-size picker cells: `--bg-base` in a 2px `--N200` frame; picked
     /// cells `--primary-content-loading`, default counts `--primary-fill-solid-02`.
     pub fn size_cell() -> Hsla { c(ud::N100) }
     pub fn size_cell_border() -> Hsla { c(ud::N200) }
-    pub fn size_cell_active() -> Hsla { c(ud::B300) }
-    pub fn size_cell_disabled() -> Hsla { c(ud::B100) }
+    pub fn size_cell_active() -> Hsla { ov("size_cell_active", c(ud::B300)) }
+    pub fn size_cell_disabled() -> Hsla { ov("size_cell_disabled", c(ud::B100)) }
     /// Hairline drawn inside font-color swatches (and the "none" swatch).
     pub fn swatch_border() -> Hsla { ta(31, 35, 41, 0.08) }
     /// `--ccmtoken-doc-block-bg-area`: hovered / focused to-do row.
@@ -161,7 +170,7 @@ impl Theme {
     pub fn scrollbar_thumb() -> Hsla { ta(31, 35, 41, 0.3) }
     pub fn shadow() -> Hsla { ta(31, 35, 41, 0.10) }
     /// `--B200`: ring of a code block / callout whose handle menu is open.
-    pub fn code_hover_ring() -> Hsla { c(ud::B200) }
+    pub fn code_hover_ring() -> Hsla { ov("code_hover_ring", c(ud::B200)) }
     pub fn quote_bar() -> Hsla { c(ud::N400) }
     pub fn caret() -> Hsla { c(ud::N900) }
     pub fn pinned() -> Hsla { c(0x10a893) }
@@ -170,7 +179,7 @@ impl Theme {
     /// Table chrome bar hover (#dee0e3) and the will-delete reds.
     pub fn table_bar_hover() -> Hsla { c(ud::N300) }
     /// Both bars while the whole table is selected.
-    pub fn table_bar_selected() -> Hsla { c(0xc5d3fb) }
+    pub fn table_bar_selected() -> Hsla { ov("table_bar_selected", c(0xc5d3fb)) }
     pub fn danger_bar() -> Hsla { c(ud::R350) }
     pub fn danger_cell() -> Hsla { c(ud::R50) }
     pub fn danger() -> Hsla { c(ud::R400) }
@@ -276,7 +285,7 @@ impl Theme { pub fn code_line_number() -> Hsla { c(0xc2c2c3) } }
 
 impl Theme { pub fn caption() -> Hsla { c(0x7e8287) } }
 
-impl Theme { pub fn menu_highlight() -> Hsla { c(craft::B500) } }
+impl Theme { pub fn menu_highlight() -> Hsla { ov("menu_highlight", c(craft::B500)) } }
 
 impl Theme { pub fn popover_bg() -> Hsla { c(0xfafafa) } }
 

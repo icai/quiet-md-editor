@@ -312,7 +312,7 @@ impl Editor {
             .text_size(px(13.))
             .font_weight(FontWeight::SEMIBOLD)
             .text_color(gpui::white())
-            .bg(if ok { Theme::primary() } else { theme::ca(craft::B500, 0.4) })
+            .bg(if ok { Theme::primary() } else { Theme::primary().opacity(0.4) })
             .when(ok, |d| {
                 d.cursor_pointer()
                     .hover(|s| s.bg(theme::accent_hover()))
