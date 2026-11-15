@@ -1,6 +1,8 @@
 mod button;
 mod caption;
 mod catalogue;
+/// 嵌入宿主画标题等页面级元素时，要和正文列收同一份页边距。
+pub(crate) use catalogue::PAD_EMBEDDED;
 mod countdown;
 mod cover;
 pub use fdl_core::editor::core;

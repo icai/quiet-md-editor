@@ -44,6 +44,26 @@ pub fn set_embedded(on: bool) {
     crate::themes::touch();
 }
 
+/// 页宽偏好换算后的正文列最大宽度（`None` = 全宽）。
+///
+/// 和编辑器排版用的是同一份主题值（`page.width`），宿主拿它对齐标题这类
+/// 页面级元素时，不会出现"标题按 820、正文按别的宽度"的错位。
+pub fn page_width_max(width: PageWidth) -> Option<f32> {
+    match width {
+        PageWidth::Standard => Some(crate::editor_theme::style().num("page.width")),
+        w => w.max(),
+    }
+}
+
+/// 正文列左右的最小页边距（px）。标题要在同一份宽度里先收掉它再居中。
+pub fn page_pad() -> f32 {
+    if settings::embedded() {
+        crate::editor::PAD_EMBEDDED
+    } else {
+        66.0
+    }
+}
+
 /// 宿主提供的附件入库函数：`(bytes, ext, name) -> Markdown 相对路径`。
 pub type AssetImport =
     dyn Fn(&[u8], &str, Option<&str>) -> Result<String, String> + Send + Sync + 'static;

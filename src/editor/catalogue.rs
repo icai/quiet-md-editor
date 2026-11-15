@@ -22,7 +22,7 @@ const PAD: f32 = 66.;
 /// 走 deferred 浮层不受裁剪。留 12 时窗口一窄，箭头左半就被切掉（窗口拉宽
 /// 后居中留白变大才恢复正常）。24 = 20 的 gutter + 4px 余量；由
 /// `FOLD_LEFT` 推导，以后调箭头位置不会和页边距脱钩。
-pub(super) const PAD_EMBEDDED: f32 = -FOLD_LEFT + 4.;
+pub(crate) const PAD_EMBEDDED: f32 = -FOLD_LEFT + 4.;
 /// CATALOGUE_MAX_UNFOLD_WIDTH.
 const UNFOLD: f32 = 236.5;
 /// EDITOR_MIN_EXTRUDING_WIDTH: the narrowest text column beside a pinned catalogue.
