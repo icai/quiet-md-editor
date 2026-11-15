@@ -202,6 +202,29 @@ impl Editor {
         }
     }
 
+    /// 本帧排版用的宽度：缩放期间优先用宿主递进来的当前宽度，平时仍用
+    /// 上一帧实测的视口宽度（静止时两者相同，宿主算错也影响不到排版）。
+    pub(super) fn layout_width(&self) -> f32 {
+        match self.pane_width_hint {
+            Some(w) if self.resizing => w,
+            _ => f32::from(self.pane_size().width),
+        }
+    }
+
+    /// 宿主告知：本帧正文区宽度，以及窗口是否正在缩放。
+    ///
+    /// 只在值真的变了时重画，避免宿主每帧调用把编辑器一直标脏。
+    pub fn set_viewport_hint(&mut self, width: f32, resizing: bool, cx: &mut Context<Self>) {
+        let width = width.max(0.);
+        let width_changed = !self.pane_width_hint.is_some_and(|w| (w - width).abs() < 0.5);
+        if !width_changed && self.resizing == resizing {
+            return;
+        }
+        self.pane_width_hint = Some(width);
+        self.resizing = resizing;
+        cx.notify();
+    }
+
     /// Width of the text column.
     pub(super) fn content_width(&self) -> f32 {
         self.layout.content
@@ -224,7 +247,7 @@ impl Editor {
             self.cat_generation = Some(self.core.generation);
             self.cat_entries = Rc::new(entries(&self.core.doc));
         }
-        let o = f32::from(self.pane_size().width);
+        let o = self.layout_width();
         self.layout = page_layout(o, self.column_max(), !self.cat_entries.is_empty(), self.cat_pinned);
     }
 

@@ -200,6 +200,17 @@ pub struct Editor {
     pub page_width: PageWidth,
     /// Side margins and catalogue state for this frame's pane width.
     pub(super) layout: super::catalogue::PageLayout,
+    /// 宿主这一帧算出的正文区宽度（px）。
+    ///
+    /// 元素自己的 `viewport_bounds()` 要等本帧布局完才更新，窗口 zoom 动画
+    /// 里渲染只能用上一帧的宽度排版，正文看着会慢半拍。宿主知道窗口和各栏
+    /// 宽度，缩放期间把当前值递进来，`layout_width` 就优先用它。
+    pub(super) pane_width_hint: Option<f32>,
+    /// 窗口正在缩放（zoom 动画 / 拖边缘）。
+    ///
+    /// 此时内容高度还是按旧宽度量的，和视口对不上；先不画浮条，免得
+    /// 整个动画过程闪来闪去。
+    pub(super) resizing: bool,
     /// 文档目录 pinned open (per document).
     pub cat_pinned: bool,
     /// Child pages of the open document (kept current by the workspace).
@@ -433,6 +444,8 @@ impl Editor {
             replace_field,
             page_width,
             layout: Default::default(),
+            pane_width_hint: None,
+            resizing: false,
             cat_pinned: false,
             sub_pages: vec![],
             cat_entries: Rc::default(),

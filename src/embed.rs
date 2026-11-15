@@ -273,6 +273,16 @@ impl EditorView {
         self.editor.read(cx).content_height()
     }
 
+    /// 宿主每帧告知正文区当前宽度，以及窗口是否正在缩放（zoom 动画 / 拖边缘）。
+    ///
+    /// 元素自己的 `viewport_bounds()` 要等本帧布局完才更新，缩放期间渲染
+    /// 只能拿上一帧的宽度排版，正文看着比标题栏慢半拍。宿主知道窗口与各栏
+    /// 宽度，递进来就能当帧排版；同时缩放期间先收起编辑器的浮条。
+    pub fn set_viewport_hint(&self, width: f32, resizing: bool, cx: &mut App) {
+        self.editor
+            .update(cx, |editor, cx| editor.set_viewport_hint(width, resizing, cx));
+    }
+
     /// 当前文档序列化成 Markdown（宿主落库用）。
     ///
     /// 用 `in_place`：不写 `# 标题`（标题由宿主单独存），图片 / 文件保留原始

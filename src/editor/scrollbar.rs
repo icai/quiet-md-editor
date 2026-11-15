@@ -33,8 +33,15 @@ impl Editor {
         let list2 = list.clone();
         let list3 = list.clone();
         let focus = self.focus.clone();
+        let resizing = self.resizing;
         canvas(
             move |bounds, window, _| {
+                // 窗口缩放动画里内容高度还是按旧宽度量的，和视口对不上；
+                // 这一帧先不出浮条（连命中区一起收掉），免得整个动画过程
+                // 它反复闪现。
+                if resizing {
+                    return None;
+                }
                 let (offset, content, view) = list.estimated_scroll_metrics();
                 let (content, h) = match sb.grab.get() {
                     Some((_, content, h)) => (content, h),
