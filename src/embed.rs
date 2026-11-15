@@ -286,6 +286,16 @@ impl EditorView {
             window.appearance(),
             WindowAppearance::Dark | WindowAppearance::VibrantDark
         ));
+        // 系统换明暗时宿主不一定重建编辑器：不订阅的话正文会一直用切换前的
+        // 颜色（深底深字），要等换一篇笔记重建视图才恢复。
+        let appearance = cx.observe_window_appearance(window, |_, window, cx| {
+            set_dark(matches!(
+                window.appearance(),
+                WindowAppearance::Dark | WindowAppearance::VibrantDark
+            ));
+            // 明暗是行缓存 `items_key` 的种子，重绘即重建；订阅里只负责叫醒。
+            cx.notify();
+        });
         let editor = cx.new(|cx| Editor::new(doc, modified, page_width, window, cx));
         let sub = cx.subscribe_in(&editor, window, |this: &mut Self, _, ev: &EditorEvent, _, cx| {
             match ev {
@@ -317,7 +327,7 @@ impl EditorView {
             editor,
             doc_id: None,
             dirty: false,
-            _subs: vec![sub],
+            _subs: vec![sub, appearance],
         }
     }
 
