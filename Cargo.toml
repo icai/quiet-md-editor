@@ -16,7 +16,7 @@ path = "src/lib.rs"
 
 [dependencies]
 # 关键兼容点：上游写的是 `use gpui::…`，这里把 gpui-pre 重命名成 gpui，
-# 源码一行不用改，同时与宿主的 gpui-kit 0.9.1 共用同一份 gpui-pre 0.3.12
+# 源码一行不用改，同时与宿主的 gpui-kit 0.10.0 共用同一份 gpui-pre 0.3.12
 # （同一个窗口/文本系统运行时，不是两套 GUI）。
 gpui = { package = "gpui-pre", version = "=0.3.12" }
 # 已在 Reminder 里 vendor 的文档引擎，版本与上游一致（0.1.7）。
