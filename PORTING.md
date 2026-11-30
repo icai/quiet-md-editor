@@ -132,7 +132,7 @@ gpui-pre = { path = "../../vendor/gpui-pre" }
   台湾用词写的（文件 / 程式碼 / 影片 / 搜尋 等），不是简体拷贝；
 - **不编进二进制**：没有 `include_str!`；语言包缺失时界面回落原文（中文），
   `en.json` 也缺时英文界面退回中文，不会 panic；
-- 查找顺序：`QUIET_MD_I18N_DIR` → `<.app>/Contents/Resources/i18n/quiet-md`
+- 查找顺序：`QUIET_MD_I18N_DIR` → `<.app>/Contents/Resources/i18n/editor`
   → 仓库 `src/i18n/`；
 - 源码两种写法都支持：`crate::settings::text("quiet_md.update.check")`，或继续给
   中文原文（运行时用 `zh-CN.json` 反查出键）。后者留给数据驱动的文案 —— 块类型名、
@@ -145,7 +145,7 @@ gpui-pre = { path = "../../vendor/gpui-pre" }
   语言**；已删宿主外壳（关于/退出/隐藏菜单等）的 400 多条全部移除；
 - 打包落点：`scripts/bundle.sh`、`packaging/macos/build-rust.sh`（Xcode 路线）、
   `scripts/watch-dev.sh` 都会把 `src/i18n/*.json` 拷到
-  `Contents/Resources/i18n/quiet-md/`；
+  `Contents/Resources/i18n/editor/`；
 - 为什么是二级目录：主 i18n 的文件名也是 `<locale>.json`（键是 `nav.today`
   这种点号键），放同一层会互相覆盖；二级目录两边各自升级、互不影响；
 - 读进来的字符串一次性 `Box::leak` 成 `'static`（每语言几百条，有界），

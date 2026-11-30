@@ -16,10 +16,10 @@
 //!
 //! 查找顺序（靠前的优先）：
 //! 1. `QUIET_MD_I18N_DIR` 环境变量（测试 / 临时语言包）
-//! 2. `<.app>/Contents/Resources/i18n/quiet-md`（打包后；三条打包脚本都会拷）
+//! 2. `<.app>/Contents/Resources/i18n/editor`（打包后；三条打包脚本都会拷）
 //! 3. 仓库里的 `crates/quiet-md-editor/src/i18n`（`cargo run` / 开发树）
 //!
-//! 放到 `quiet-md/` 二级目录而不是和主 i18n 混放：主 i18n 的文件名也是
+//! 放到 `editor/` 二级目录而不是和主 i18n 混放：主 i18n 的文件名也是
 //! `<locale>.json`，放在同一层会互相覆盖；二级目录两边各自升级、互不影响。
 use crate::settings::Lang;
 use std::collections::HashMap;
@@ -40,7 +40,7 @@ fn catalogue_dirs() -> Vec<PathBuf> {
     if let Ok(exe) = std::env::current_exe()
         && let Some(contents) = exe.parent().and_then(|p| p.parent())
     {
-        dirs.push(contents.join("Resources/i18n/quiet-md"));
+        dirs.push(contents.join("Resources/i18n/editor"));
     }
     dirs.push(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("src/i18n"));
     dirs

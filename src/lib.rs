@@ -19,7 +19,7 @@
 //! 下一步是把它挂进任务备注 / 笔记窗口做视觉验收。
 
 // 界面语言包是运行期 JSON（`src/i18n/*.json`），由打包脚本拷进
-// `Contents/Resources/i18n/quiet-md`；查找顺序见 `i18n.rs`。
+// `Contents/Resources/i18n/editor`；查找顺序见 `i18n.rs`。
 #![recursion_limit = "512"]
 
 pub(crate) const APP_ID: &str = "com.s1dashu.quietmd";
