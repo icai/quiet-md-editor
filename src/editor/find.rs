@@ -350,7 +350,7 @@ impl Editor {
                     .mt(px(16.))
                     .flex()
                     .flex_col()
-                    .when(replace, |d| d.child(label(crate::settings::text("quiet_md.find"))))
+                    .when(replace, |d| d.child(label(crate::settings::text("editor.find"))))
                     .child(
                         div()
                             .when(replace, |d| d.mt(px(6.)))
@@ -373,7 +373,7 @@ impl Editor {
                         .mt(px(14.))
                         .flex()
                         .flex_col()
-                        .child(label(crate::settings::text("quiet_md.replace.with")))
+                        .child(label(crate::settings::text("editor.replace.with")))
                         .child(div().mt(px(6.)).child(input(&self.replace_field, None))),
                 )
             })
@@ -387,7 +387,7 @@ impl Editor {
                         .child(
                             button(
                                 "find-replace-all",
-                                crate::settings::text("quiet_md.replace.all"),
+                                crate::settings::text("editor.replace.all"),
                                 true,
                             )
                             .on_click(cx.listener(|e, _, window, cx| e.replace_all(window, cx))),
@@ -395,7 +395,7 @@ impl Editor {
                         .child(
                             button(
                                 "find-replace",
-                                crate::settings::text("quiet_md.replace"),
+                                crate::settings::text("editor.replace"),
                                 false,
                             )
                             .on_click(cx.listener(|e, _, window, cx| e.replace_one(window, cx))),
@@ -423,8 +423,8 @@ impl Editor {
                     .gap(px(24.))
                     .border_b_1()
                     .border_color(Theme::line_divider())
-                    .child(tab("find-tab", crate::settings::text("quiet_md.find"), !replace, false))
-                    .child(tab("replace-tab", crate::settings::text("quiet_md.replace"), replace, true))
+                    .child(tab("find-tab", crate::settings::text("editor.find"), !replace, false))
+                    .child(tab("replace-tab", crate::settings::text("editor.replace"), replace, true))
                     .child(
                         div()
                             .id("find-close")

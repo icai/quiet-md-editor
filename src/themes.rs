@@ -608,7 +608,7 @@ fn parse_with_fonts<'a>(css: &str, fonts: &mut dyn FnMut() -> &'a [String]) -> R
         let Some(val) = val else { warn.push(format!("{} {{ {}: {v} }}", p.sel, p.prop)); continue };
         let def = if feishu { p.feishu } else { p.craft };
         if matches!(def, Def::Unused) {
-            warn.push(format!("{} {{ {} }} — {}", p.sel, p.prop, crate::settings::text("quiet_md.unused.by.the.feishu.base")));
+            warn.push(format!("{} {{ {} }} — {}", p.sel, p.prop, crate::settings::text("editor.unused.by.the.feishu.base")));
             continue;
         }
         // A colour property backed by a token sets the token too.
@@ -731,7 +731,7 @@ pub fn duplicate(id: &str) -> std::io::Result<(String, PathBuf)> {
     std::fs::create_dir_all(&d)?;
     let (new_id, p) = (1..).map(|n| { let s = if n == 1 { format!("{id}-copy") } else { format!("{id}-copy-{n}") }; let p = d.join(format!("{s}.css")); (s, p) })
         .find(|(s, p)| !p.exists() && !BUNDLED.iter().any(|(b, _)| b == s)).unwrap();
-    let name = format!("{} {}", t.name, crate::settings::text("quiet_md.copy"));
+    let name = format!("{} {}", t.name, crate::settings::text("editor.copy"));
     let mut out = String::with_capacity(src.len());
     for line in src.lines() {
         let l = line.trim_start();

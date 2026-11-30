@@ -360,7 +360,7 @@ impl Editor {
     pub(super) fn open_reminder(&mut self, p: Pos, cx: &mut Context<Self>) {
         let Some(r) = self.core.reminder_at(p) else { return };
         if self.read_only {
-            return self.toast(crate::settings::text("quiet_md.switch.to.editing.mode.to.make.changes"), cx);
+            return self.toast(crate::settings::text("editor.switch.to.editing.mode.to.make.changes"), cx);
         }
         self.hide_button_card(cx);
         self.hide_link_card(cx);
@@ -411,7 +411,7 @@ impl Editor {
     fn apply_reminder(&mut self, f: impl FnOnce(&InlineReminder) -> InlineReminder, window: &mut Window, cx: &mut Context<Self>) {
         let Some(at_) = self.rm.panel.as_ref().map(|p| p.at) else { return };
         let Some(old) = self.core.reminder_at(at_) else {
-            self.toast(crate::settings::text("quiet_md.this.reminder.was.deleted"), cx);
+            self.toast(crate::settings::text("editor.this.reminder.was.deleted"), cx);
             return self.close_reminder(window, cx);
         };
         let r = f(&old);
@@ -558,7 +558,7 @@ impl Editor {
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .child(
                 popover().w(px(CARD_W)).child(
-                    div().mx(px(16.)).h(px(40.)).flex().items_center().justify_center().text_size(px(13.)).line_height(px(20.)).child(reminder_label(r, crate::settings::text("quiet_md.msg.87525fe8"))),
+                    div().mx(px(16.)).h(px(40.)).flex().items_center().justify_center().text_size(px(13.)).line_height(px(20.)).child(reminder_label(r, crate::settings::text("editor.msg.87525fe8"))),
                 ),
             );
         let x = rect.center().x - px(CARD_W / 2.);
@@ -609,7 +609,7 @@ impl Editor {
             .child(div().text_size(px(13.)).line_height(px(22.)).font_weight(FontWeight::SEMIBOLD).child(crate::localized_format!("{vy}年 {vm}月", "{vy}-{vm:02}")))
             .child(div().flex().gap(px(4.)).child(nav("rm-prev", "chevron-left", -1)).child(nav("rm-next", "chevron-right", 1)));
         let mut weeks_row = div().mb(px(4.)).flex().justify_between();
-        for w in [crate::settings::text("quiet_md.sun.2"), crate::settings::text("quiet_md.mon"), crate::settings::text("quiet_md.tue"), crate::settings::text("quiet_md.wed"), crate::settings::text("quiet_md.thu.2"), crate::settings::text("quiet_md.fri"), crate::settings::text("quiet_md.sat")] {
+        for w in [crate::settings::text("editor.sun.2"), crate::settings::text("editor.mon"), crate::settings::text("editor.tue"), crate::settings::text("editor.wed"), crate::settings::text("editor.thu.2"), crate::settings::text("editor.fri"), crate::settings::text("editor.sat")] {
             weeks_row = weeks_row.child(div().size(px(32.)).flex().items_center().justify_center().text_size(px(12.)).text_color(Theme::text_placeholder()).child(w));
         }
         let mut body = div().h(px(248.)).flex().flex_col().justify_between().child(weeks_row);
@@ -720,7 +720,7 @@ impl Editor {
             .child(
                 div()
                     .mt(px(20.))
-                    .child(check_row("rm-set-time", timed, crate::settings::text("quiet_md.set.time")).on_mouse_down(
+                    .child(check_row("rm-set-time", timed, crate::settings::text("editor.set.time")).on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |e, _, window, cx| {
                             e.apply_reminder(|r| toggle(r, !whole, notify, now), window, cx);
@@ -731,7 +731,7 @@ impl Editor {
             .child(
                 div()
                     .mt(px(16.))
-                    .child(check_row("rm-notify", notify, crate::settings::text("quiet_md.reminder")).on_mouse_down(
+                    .child(check_row("rm-notify", notify, crate::settings::text("editor.reminder")).on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |e, _, window, cx| {
                             e.apply_reminder(|r| toggle(r, whole, !notify, now), window, cx);

@@ -583,7 +583,7 @@ impl Editor {
         if results.is_empty() {
             content_h += 32.;
             list = list.child(
-                div().flex_none().h(px(32.)).px(px(MENU_INSET + 8.)).flex().items_center().text_size(px(13.)).text_color(Theme::text_caption()).child(crate::settings::text("quiet_md.no.results.found")),
+                div().flex_none().h(px(32.)).px(px(MENU_INSET + 8.)).flex().items_center().text_size(px(13.)).text_color(Theme::text_caption()).child(crate::settings::text("editor.no.results.found")),
             );
         }
         // An always-visible 8px thumb, rgba(31,35,41,.3), 3px in
@@ -638,7 +638,7 @@ impl Editor {
     /// a click inserts unless the pick is within the default counts.
     fn size_picker(&self, kind: menus::SlashKind, cx: &mut Context<Self>) -> Stateful<Div> {
         let table = kind == menus::SlashKind::Table;
-        let (title, rows, cols, def) = if table { (crate::settings::text("quiet_md.insert.a.rich.text.table"), 9, 9, (0, 0)) } else { (crate::settings::text("quiet_md.choose.number.of.columns"), 1, 5, (1, 1)) };
+        let (title, rows, cols, def) = if table { (crate::settings::text("editor.insert.a.rich.text.table"), 9, 9, (0, 0)) } else { (crate::settings::text("editor.choose.number.of.columns"), 1, 5, (1, 1)) };
         let (r, c) = self.size_pick;
         let disabled = r <= def.0 && c <= def.1;
         let cell_h = if rows == 1 { 80. } else { 24. };
@@ -787,21 +787,21 @@ impl Editor {
         // Grid: 2 rows of 24 + 12 gap + 4+4 padding, then a 9px separator.
         let indent_y = MENU_PAD_Y + if turn.is_empty() { 0. } else { 4. + 24. * 2. + 12. + 4. + 9. };
         // Text blocks get 缩进和对齐 and 颜色; the rest only indent.
-        let (indent_icon, indent_label) = if shape == menus::MenuShape::Text && !self.markdown { ("indent-align", crate::settings::text("quiet_md.indent.and.align")) } else { ("indent-increase", crate::settings::text("quiet_md.indent")) };
+        let (indent_icon, indent_label) = if shape == menus::MenuShape::Text && !self.markdown { ("indent-align", crate::settings::text("editor.indent.and.align")) } else { ("indent-increase", crate::settings::text("editor.indent")) };
         m = m.child(
             row("bm-indent", indent_icon, indent_label, Some("›"), sub == Some(BlockSub::Indent))
                 .on_mouse_move(set_sub(Some(BlockSub::Indent))),
         );
         let colorable = shape == menus::MenuShape::Text && !self.markdown;
         if colorable {
-            m = m.child(row("bm-color", "palette", crate::settings::text("quiet_md.color"), Some("›"), sub == Some(BlockSub::Color)).on_mouse_move(set_sub(Some(BlockSub::Color))));
+            m = m.child(row("bm-color", "palette", crate::settings::text("editor.color"), Some("›"), sub == Some(BlockSub::Color)).on_mouse_move(set_sub(Some(BlockSub::Color))));
         }
         let adding = matches!(sub, Some(BlockSub::Add(_)));
         m = m
             .child(separator_h().on_mouse_move(set_sub(None)))
-            .child(row("bm-cut", "scissors", crate::settings::text("quiet_md.cut"), None, false).on_mouse_move(set_sub(None)).on_mouse_down(MouseButton::Left, act(BlockAct::Cut)))
-            .child(row("bm-copy", "copy", crate::settings::text("quiet_md.copy.2"), None, false).on_mouse_move(set_sub(None)).on_mouse_down(MouseButton::Left, act(BlockAct::Copy)))
-            .child(row("bm-del", "trash-2", crate::settings::text("quiet_md.delete"), None, false).on_mouse_move(set_sub(None)).on_mouse_down(MouseButton::Left, act(BlockAct::Delete)))
+            .child(row("bm-cut", "scissors", crate::settings::text("editor.cut"), None, false).on_mouse_move(set_sub(None)).on_mouse_down(MouseButton::Left, act(BlockAct::Cut)))
+            .child(row("bm-copy", "copy", crate::settings::text("editor.copy.2"), None, false).on_mouse_move(set_sub(None)).on_mouse_down(MouseButton::Left, act(BlockAct::Copy)))
+            .child(row("bm-del", "trash-2", crate::settings::text("editor.delete"), None, false).on_mouse_move(set_sub(None)).on_mouse_down(MouseButton::Left, act(BlockAct::Delete)))
             .child(separator_h().on_mouse_move(set_sub(None)))
             .child(add_below_row(adding, cx));
         let color_y = indent_y + 32.;
@@ -842,13 +842,13 @@ impl Editor {
                         .w(px(MENU_W))
                         .py(px(MENU_PAD_Y))
                         .when(shape == menus::MenuShape::Text && !self.markdown, |d| {
-                            d.child(align_row("al-l", "align-left", crate::settings::text("quiet_md.align.left"), crate::shortcuts::hint("editor::AlignLeft", "⌘ + Shift + L"), Align::Left))
-                                .child(align_row("al-c", "align-center", crate::settings::text("quiet_md.align.center"), crate::shortcuts::hint("editor::AlignCenter", "⌘ + Shift + E"), Align::Center))
-                                .child(align_row("al-r", "align-right", crate::settings::text("quiet_md.align.right"), crate::shortcuts::hint("editor::AlignRight", "⌘ + Shift + R"), Align::Right))
+                            d.child(align_row("al-l", "align-left", crate::settings::text("editor.align.left"), crate::shortcuts::hint("editor::AlignLeft", "⌘ + Shift + L"), Align::Left))
+                                .child(align_row("al-c", "align-center", crate::settings::text("editor.align.center"), crate::shortcuts::hint("editor::AlignCenter", "⌘ + Shift + E"), Align::Center))
+                                .child(align_row("al-r", "align-right", crate::settings::text("editor.align.right"), crate::shortcuts::hint("editor::AlignRight", "⌘ + Shift + R"), Align::Right))
                                 .child(separator_h())
                         })
-                        .child(indent_row("in-inc", "indent-increase", crate::settings::text("quiet_md.increase.indent"), None, can_in, BlockAct::Indent))
-                        .child(indent_row("in-dec", "indent-decrease", crate::settings::text("quiet_md.decrease.indent"), Some("Shift + Tab"), can_out, BlockAct::Outdent))
+                        .child(indent_row("in-inc", "indent-increase", crate::settings::text("editor.increase.indent"), None, can_in, BlockAct::Indent))
+                        .child(indent_row("in-dec", "indent-decrease", crate::settings::text("editor.decrease.indent"), Some("Shift + Tab"), can_out, BlockAct::Outdent))
                         .into_any_element(),
                 )
             }
@@ -938,9 +938,9 @@ impl Editor {
             .px(px(10.))
             .pb(px(12.))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(title(crate::settings::text("quiet_md.text.color")))
+            .child(title(crate::settings::text("editor.text.color")))
             .child(fonts)
-            .child(title(crate::settings::text("quiet_md.background.color")))
+            .child(title(crate::settings::text("editor.background.color")))
             .child(bgs)
             .child(
                 div()
@@ -956,7 +956,7 @@ impl Editor {
                     .text_size(px(12.))
                     .cursor_pointer()
                     .hover(|s| s.bg(Theme::fill_hover()))
-                    .child(crate::settings::text("quiet_md.reset.to.default"))
+                    .child(crate::settings::text("editor.reset.to.default"))
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |e, _, window, cx| {
@@ -1147,7 +1147,7 @@ impl Editor {
                             );
                         }),
                     ))
-                    .child(button("callout-reset", crate::settings::text("quiet_md.reset.to.default")).on_mouse_down(
+                    .child(button("callout-reset", crate::settings::text("editor.reset.to.default")).on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |e, _, window, cx| {
                             cx.stop_propagation();
@@ -1203,7 +1203,7 @@ impl Editor {
                     .text_size(px(12.))
                     .line_height(px(20.))
                     .text_color(Theme::text_placeholder())
-                    .child(crate::settings::text("quiet_md.press.esc.to.finish")),
+                    .child(crate::settings::text("editor.press.esc.to.finish")),
             );
         Some(at(self.rel(point(b.left(), b.bottom() + px(4.))), Anchor::TopLeft, el))
     }
@@ -1249,7 +1249,7 @@ impl Editor {
             );
         }
         if langs.is_empty() {
-            list = list.child(div().h(px(MENU_ROW_H)).px(px(MENU_INSET + 8.)).flex().items_center().text_size(px(13.)).text_color(Theme::text_caption()).child(crate::settings::text("quiet_md.no.matches")));
+            list = list.child(div().h(px(MENU_ROW_H)).px(px(MENU_INSET + 8.)).flex().items_center().text_size(px(13.)).text_color(Theme::text_caption()).child(crate::settings::text("editor.no.matches")));
         }
         let el = menu()
             .id("lang-menu")
@@ -1423,14 +1423,14 @@ impl Editor {
                     .on_mouse_down(MouseButton::Left, open(Menu::Align)),
             )
             .child(sep()))
-            .child(mark_btn("tb-b", "bold", crate::settings::text("quiet_md.bold.2"), crate::shortcuts::hint("editor::Bold", "⌘ + B"), Some(crate::settings::text("quiet_md.text.space.2")), Mark::Bold, |m| m.bold))
-            .child(mark_btn("tb-s", "strikethrough", crate::settings::text("quiet_md.strikethrough"), crate::shortcuts::hint("editor::Strike", "⌘ + Shift + X"), Some(crate::settings::text("quiet_md.text.space.6")), Mark::Strike, |m| m.strike))
-            .child(mark_btn("tb-i", "italic", crate::settings::text("quiet_md.italic"), crate::shortcuts::hint("editor::Italic", "⌘ + I"), Some(crate::settings::text("quiet_md.text.space.4")), Mark::Italic, |m| m.italic))
-            .child(mark_btn("tb-u", "underline", crate::settings::text("quiet_md.underline"), crate::shortcuts::hint("editor::Underline", "⌘ + U"), Some(crate::settings::text("quiet_md.text.space.8")), Mark::Underline, |m| m.underline))
+            .child(mark_btn("tb-b", "bold", crate::settings::text("editor.bold.2"), crate::shortcuts::hint("editor::Bold", "⌘ + B"), Some(crate::settings::text("editor.text.space.2")), Mark::Bold, |m| m.bold))
+            .child(mark_btn("tb-s", "strikethrough", crate::settings::text("editor.strikethrough"), crate::shortcuts::hint("editor::Strike", "⌘ + Shift + X"), Some(crate::settings::text("editor.text.space.6")), Mark::Strike, |m| m.strike))
+            .child(mark_btn("tb-i", "italic", crate::settings::text("editor.italic"), crate::shortcuts::hint("editor::Italic", "⌘ + I"), Some(crate::settings::text("editor.text.space.4")), Mark::Italic, |m| m.italic))
+            .child(mark_btn("tb-u", "underline", crate::settings::text("editor.underline"), crate::shortcuts::hint("editor::Underline", "⌘ + U"), Some(crate::settings::text("editor.text.space.8")), Mark::Underline, |m| m.underline))
             .child(
                 btn("tb-link")
                     .w(px(24.))
-                    .tip_above(crate::settings::text("quiet_md.link"), Some(crate::shortcuts::hint("editor::Link", "⌘ + K")))
+                    .tip_above(crate::settings::text("editor.link"), Some(crate::shortcuts::hint("editor::Link", "⌘ + K")))
                     .child(icon("link", 18., Theme::icon()))
                     .on_mouse_down(
                         MouseButton::Left,
@@ -1440,11 +1440,11 @@ impl Editor {
                         }),
                     ),
             )
-            .child(mark_btn("tb-code", "code", crate::settings::text("quiet_md.code.2"), crate::shortcuts::hint("editor::InlineCode", "⌘ + Control + C"), Some(crate::settings::text("quiet_md.code")), Mark::Code, |m| m.code))
+            .child(mark_btn("tb-code", "code", crate::settings::text("editor.code.2"), crate::shortcuts::hint("editor::InlineCode", "⌘ + Control + C"), Some(crate::settings::text("editor.code")), Mark::Code, |m| m.code))
             .child(
                 btn("tb-emoji")
                     .w(px(24.))
-                    .tip_above(crate::settings::text("quiet_md.emoji"), None)
+                    .tip_above(crate::settings::text("editor.emoji"), None)
                     .child(icon("smile", 18., Theme::icon()))
                     .on_mouse_down(
                         MouseButton::Left,
@@ -1513,9 +1513,9 @@ impl Editor {
                     .occlude()
                     .w(px(180.))
                     .py(px(MENU_PAD_Y))
-                    .child(item("ta-l", "align-left", crate::settings::text("quiet_md.align.left"), crate::shortcuts::hint("editor::AlignLeft", "⌘ + Shift + L"), Align::Left))
-                    .child(item("ta-c", "align-center", crate::settings::text("quiet_md.align.center"), crate::shortcuts::hint("editor::AlignCenter", "⌘ + Shift + E"), Align::Center))
-                    .child(item("ta-r", "align-right", crate::settings::text("quiet_md.align.right"), crate::shortcuts::hint("editor::AlignRight", "⌘ + Shift + R"), Align::Right));
+                    .child(item("ta-l", "align-left", crate::settings::text("editor.align.left"), crate::shortcuts::hint("editor::AlignLeft", "⌘ + Shift + L"), Align::Left))
+                    .child(item("ta-c", "align-center", crate::settings::text("editor.align.center"), crate::shortcuts::hint("editor::AlignCenter", "⌘ + Shift + E"), Align::Center))
+                    .child(item("ta-r", "align-right", crate::settings::text("editor.align.right"), crate::shortcuts::hint("editor::AlignRight", "⌘ + Shift + R"), Align::Right));
                 Some(drop(Menu::Align, x_align).child(list).into_any_element())
             }
             Some(Menu::Color) => Some(drop(Menu::Color, x_color).child(self.color_panel(None, cx)).into_any_element()),
@@ -1741,7 +1741,7 @@ impl Editor {
         let merge_btn = if merged {
             btn("ttb-merge")
                 .w(px(24.))
-                .tip_above(crate::settings::text("quiet_md.split.cells"), None)
+                .tip_above(crate::settings::text("editor.split.cells"), None)
                 .child(icon("split-cells", 18., Theme::icon()))
                 .on_mouse_down(
                     MouseButton::Left,
@@ -1755,7 +1755,7 @@ impl Editor {
         } else if n_cells >= 2 {
             btn("ttb-merge")
                 .w(px(24.))
-                .tip_above(crate::settings::text("quiet_md.merge.cells"), None)
+                .tip_above(crate::settings::text("editor.merge.cells"), None)
                 .child(icon("merge-cells", 18., Theme::icon()))
                 .on_mouse_down(
                     MouseButton::Left,
@@ -1791,7 +1791,7 @@ impl Editor {
                 btn("ttb-bg")
                     .w(px(24.))
                     .when(matches!(dropdown, Some(Menu::CellBg)), |d| d.bg(Theme::fill_hover_strong()))
-                    .when(!matches!(dropdown, Some(Menu::CellBg)), |d| d.tip_above(crate::settings::text("quiet_md.cell.background"), None))
+                    .when(!matches!(dropdown, Some(Menu::CellBg)), |d| d.tip_above(crate::settings::text("editor.cell.background"), None))
                     .child(icon("palette", 18., Theme::icon()))
                     .on_mouse_down(MouseButton::Left, toggle(Menu::CellBg)),
             ))
@@ -1818,14 +1818,14 @@ impl Editor {
                     .on_mouse_down(MouseButton::Left, open(Menu::Align)),
             )
             .child(sep())
-            .child(mark_btn("ttb-b", "bold", crate::settings::text("quiet_md.bold.2"), crate::shortcuts::hint("editor::Bold", "⌘ + B"), Some(crate::settings::text("quiet_md.text.space.2")), Mark::Bold, |m| m.bold))
-            .child(mark_btn("ttb-s", "strikethrough", crate::settings::text("quiet_md.strikethrough"), crate::shortcuts::hint("editor::Strike", "⌘ + Shift + X"), Some(crate::settings::text("quiet_md.text.space.6")), Mark::Strike, |m| m.strike))
-            .child(mark_btn("ttb-i", "italic", crate::settings::text("quiet_md.italic"), crate::shortcuts::hint("editor::Italic", "⌘ + I"), Some(crate::settings::text("quiet_md.text.space.4")), Mark::Italic, |m| m.italic))
-            .child(mark_btn("ttb-u", "underline", crate::settings::text("quiet_md.underline"), crate::shortcuts::hint("editor::Underline", "⌘ + U"), Some(crate::settings::text("quiet_md.text.space.8")), Mark::Underline, |m| m.underline))
-            .child(mark_btn("ttb-code", "code", crate::settings::text("quiet_md.code.2"), crate::shortcuts::hint("editor::InlineCode", "⌘ + Control + C"), Some(crate::settings::text("quiet_md.code")), Mark::Code, |m| m.code))
+            .child(mark_btn("ttb-b", "bold", crate::settings::text("editor.bold.2"), crate::shortcuts::hint("editor::Bold", "⌘ + B"), Some(crate::settings::text("editor.text.space.2")), Mark::Bold, |m| m.bold))
+            .child(mark_btn("ttb-s", "strikethrough", crate::settings::text("editor.strikethrough"), crate::shortcuts::hint("editor::Strike", "⌘ + Shift + X"), Some(crate::settings::text("editor.text.space.6")), Mark::Strike, |m| m.strike))
+            .child(mark_btn("ttb-i", "italic", crate::settings::text("editor.italic"), crate::shortcuts::hint("editor::Italic", "⌘ + I"), Some(crate::settings::text("editor.text.space.4")), Mark::Italic, |m| m.italic))
+            .child(mark_btn("ttb-u", "underline", crate::settings::text("editor.underline"), crate::shortcuts::hint("editor::Underline", "⌘ + U"), Some(crate::settings::text("editor.text.space.8")), Mark::Underline, |m| m.underline))
+            .child(mark_btn("ttb-code", "code", crate::settings::text("editor.code.2"), crate::shortcuts::hint("editor::InlineCode", "⌘ + Control + C"), Some(crate::settings::text("editor.code")), Mark::Code, |m| m.code))
             .when(!md, |d| d.child(self.color_split("ttb-color", matches!(dropdown, Some(Menu::Color)), cx)));
         if whole {
-            let label = if s.kind == CellSelKind::Cols { crate::settings::text("quiet_md.delete.columns") } else { crate::settings::text("quiet_md.delete.rows") };
+            let label = if s.kind == CellSelKind::Cols { crate::settings::text("editor.delete.columns") } else { crate::settings::text("editor.delete.rows") };
             bar = bar.child(sep()).child(
                 btn("ttb-del")
                     .w(px(24.))
@@ -1913,14 +1913,14 @@ impl Editor {
                     .occlude()
                     .w(px(232.))
                     .py(px(MENU_PAD_Y))
-                    .child(h("tta-l", "align-left", crate::settings::text("quiet_md.align.left"), crate::shortcuts::hint("editor::AlignLeft", "⌘ + Shift + L"), Align::Left))
-                    .child(h("tta-c", "align-center", crate::settings::text("quiet_md.align.center"), crate::shortcuts::hint("editor::AlignCenter", "⌘ + Shift + E"), Align::Center))
-                    .child(h("tta-r", "align-right", crate::settings::text("quiet_md.align.right"), crate::shortcuts::hint("editor::AlignRight", "⌘ + Shift + R"), Align::Right))
+                    .child(h("tta-l", "align-left", crate::settings::text("editor.align.left"), crate::shortcuts::hint("editor::AlignLeft", "⌘ + Shift + L"), Align::Left))
+                    .child(h("tta-c", "align-center", crate::settings::text("editor.align.center"), crate::shortcuts::hint("editor::AlignCenter", "⌘ + Shift + E"), Align::Center))
+                    .child(h("tta-r", "align-right", crate::settings::text("editor.align.right"), crate::shortcuts::hint("editor::AlignRight", "⌘ + Shift + R"), Align::Right))
                     .when(!md, |d| d
                         .child(separator_h())
-                        .child(v("tta-t", "valign-top", crate::settings::text("quiet_md.align.top"), None))
-                        .child(v("tta-m", "valign-middle", crate::settings::text("quiet_md.align.middle"), Some("middle")))
-                        .child(v("tta-b", "valign-bottom", crate::settings::text("quiet_md.align.bottom"), Some("bottom"))));
+                        .child(v("tta-t", "valign-top", crate::settings::text("editor.align.top"), None))
+                        .child(v("tta-m", "valign-middle", crate::settings::text("editor.align.middle"), Some("middle")))
+                        .child(v("tta-b", "valign-bottom", crate::settings::text("editor.align.bottom"), Some("bottom"))));
                 Some(drop(Menu::Align, x_align).child(list).into_any_element())
             }
             Some(Menu::Color) => Some(drop(Menu::Color, x_color).child(self.color_panel(None, cx)).into_any_element()),
@@ -1966,7 +1966,7 @@ impl Editor {
             .px(px(10.))
             .pb(px(12.))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(color_title(crate::settings::text("quiet_md.cell.background")))
+            .child(color_title(crate::settings::text("editor.cell.background")))
             .child(grid)
             .child(
                 div()
@@ -1982,7 +1982,7 @@ impl Editor {
                     .text_size(px(12.))
                     .cursor_pointer()
                     .hover(|s| s.bg(Theme::fill_hover()))
-                    .child(crate::settings::text("quiet_md.reset.to.default"))
+                    .child(crate::settings::text("editor.reset.to.default"))
                     .on_mouse_down(MouseButton::Left, set(None)),
             )
     }
@@ -2017,15 +2017,15 @@ impl Editor {
             .py(px(MENU_PAD_Y))
             .flex()
             .flex_col()
-            .child(row("bm-indent", "indent-align", crate::settings::text("quiet_md.indent"), Some("›"), sub == Some(BlockSub::Indent)).on_mouse_move(set_sub(Some(BlockSub::Indent))))
+            .child(row("bm-indent", "indent-align", crate::settings::text("editor.indent"), Some("›"), sub == Some(BlockSub::Indent)).on_mouse_move(set_sub(Some(BlockSub::Indent))))
             .child(separator_h().on_mouse_move(set_sub(None)))
-            .child(plain("bm-cut", "scissors", crate::settings::text("quiet_md.cut"), BlockAct::Cut))
-            .child(plain("bm-copy", "copy", crate::settings::text("quiet_md.copy.2"), BlockAct::Copy))
-            .child(plain("bm-del", "trash-2", crate::settings::text("quiet_md.delete"), BlockAct::Delete))
+            .child(plain("bm-cut", "scissors", crate::settings::text("editor.cut"), BlockAct::Cut))
+            .child(plain("bm-copy", "copy", crate::settings::text("editor.copy.2"), BlockAct::Copy))
+            .child(plain("bm-del", "trash-2", crate::settings::text("editor.delete"), BlockAct::Delete))
             .child(separator_h().on_mouse_move(set_sub(None)))
-            .child(toggle("bm-hrow", "header-row", crate::settings::text("quiet_md.header.row"), hrow, BlockAct::HeaderRow))
-            .child(toggle("bm-hcol", "header-col", crate::settings::text("quiet_md.header.column"), hcol, BlockAct::HeaderCol))
-            .child(plain("bm-dist", "distribute-cols", crate::settings::text("quiet_md.distribute.columns.evenly"), BlockAct::DistributeCols))
+            .child(toggle("bm-hrow", "header-row", crate::settings::text("editor.header.row"), hrow, BlockAct::HeaderRow))
+            .child(toggle("bm-hcol", "header-col", crate::settings::text("editor.header.column"), hcol, BlockAct::HeaderCol))
+            .child(plain("bm-dist", "distribute-cols", crate::settings::text("editor.distribute.columns.evenly"), BlockAct::DistributeCols))
             .child(separator_h().on_mouse_move(set_sub(None)))
             .child(add_below_row(matches!(sub, Some(BlockSub::Add(_))), cx));
         let sub_el = (sub == Some(BlockSub::Indent)).then(|| {
@@ -2049,8 +2049,8 @@ impl Editor {
                 .top_0()
                 .w(px(MENU_W))
                 .py(px(MENU_PAD_Y))
-                .child(indent_row("in-inc", "indent-increase", crate::settings::text("quiet_md.increase.indent"), None, self.core.can_indent(block), BlockAct::Indent))
-                .child(indent_row("in-dec", "indent-decrease", crate::settings::text("quiet_md.decrease.indent"), Some("Shift + Tab"), self.core.can_outdent(block), BlockAct::Outdent))
+                .child(indent_row("in-inc", "indent-increase", crate::settings::text("editor.increase.indent"), None, self.core.can_indent(block), BlockAct::Indent))
+                .child(indent_row("in-dec", "indent-decrease", crate::settings::text("editor.decrease.indent"), Some("Shift + Tab"), self.core.can_outdent(block), BlockAct::Outdent))
                 .into_any_element()
         });
         let el = div()

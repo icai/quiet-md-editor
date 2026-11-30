@@ -241,7 +241,7 @@ impl Editor {
         }
         let url = normalize(&link);
         if !contains_url(&url) {
-            return self.toast(crate::settings::text("quiet_md.enter.a.valid.link"), cx);
+            return self.toast(crate::settings::text("editor.enter.a.valid.link"), cx);
         }
         self.core.sel = Selection { anchor: Pos::new(block, range.start), head: Pos::new(block, range.end) };
         self.core.checkpoint(EditKind::Other);
@@ -320,13 +320,13 @@ impl Editor {
                     .on_click(cx.listener(|e, _, window, cx| e.submit_link(window, cx)))
             })
             .when(!ok, |d| d.cursor(CursorStyle::OperationNotAllowed))
-            .child(crate::settings::text("quiet_md.confirm"));
+            .child(crate::settings::text("editor.confirm"));
         let rows = if only_link {
             div().child(input(&self.link_field))
         } else {
             div()
                 .flex()
-                .child(div().flex().flex_col().gap(px(10.)).child(label(crate::settings::text("quiet_md.text.2"))).child(label(crate::settings::text("quiet_md.link"))))
+                .child(div().flex().flex_col().gap(px(10.)).child(label(crate::settings::text("editor.text.2"))).child(label(crate::settings::text("editor.link"))))
                 .child(div().flex().flex_col().gap(px(10.)).child(input(&self.link_text_field)).child(input(&self.link_field)))
         };
         let el = panel()
@@ -503,10 +503,10 @@ impl Editor {
                 .py(px(crate::editor_ui::MENU_PAD_Y))
                 .on_hover(cx.listener(|e, h: &bool, _, cx| e.card_over(2, *h, cx)))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .child(menu_item("lc-copy", "globe", crate::settings::text("quiet_md.copy.original.link")).on_click(cx.listener(move |e, _, _, cx| {
+                .child(menu_item("lc-copy", "globe", crate::settings::text("editor.copy.original.link")).on_click(cx.listener(move |e, _, _, cx| {
                     cx.write_to_clipboard(ClipboardItem::new_string(u.clone()));
                     e.link_ui.more = false;
-                    e.toast_kind(ToastKind::Success, crate::settings::text("quiet_md.link.copied.to.clipboard"), cx);
+                    e.toast_kind(ToastKind::Success, crate::settings::text("editor.link.copied.to.clipboard"), cx);
                 })))
         });
         let el = popover()
@@ -532,7 +532,7 @@ impl Editor {
             )
             .child(
                 btn("lc-edit")
-                    .tip_above(crate::settings::text("quiet_md.edit.link"), None)
+                    .tip_above(crate::settings::text("editor.edit.link"), None)
                     .child(icon("pen-line", 18., Theme::icon()))
                     .on_click(cx.listener(move |e, _, window, cx| {
                         let (b, r) = edit.clone();
@@ -541,7 +541,7 @@ impl Editor {
             )
             .child(
                 btn("lc-remove")
-                    .tip_above(crate::settings::text("quiet_md.remove.link"), None)
+                    .tip_above(crate::settings::text("editor.remove.link"), None)
                     .child(icon("unlink", 18., Theme::icon()))
                     .on_click(cx.listener(move |e, _, window, cx| e.remove_link(remove.clone(), window, cx))),
             )
@@ -601,12 +601,12 @@ impl Editor {
             .w(px(SUBMENU_W))
             .py(px(crate::editor_ui::MENU_PAD_Y))
             .on_hover(cx.listener(|e, h: &bool, _, cx| e.tb_drop_over(Menu::TbMore, 1, *h, cx)))
-            .child(menu_item("tm-search", "search", crate::settings::text("quiet_md.search.documents.3")).on_click(cx.listener(|e, _, _, cx| {
+            .child(menu_item("tm-search", "search", crate::settings::text("editor.search.documents.3")).on_click(cx.listener(|e, _, _, cx| {
                 e.menu = None;
                 let q = e.core.selected_text();
                 cx.emit(super::view::EditorEvent::Search(q));
             })))
-            .child(menu_item("tm-web", "globe", crate::settings::text("quiet_md.search.the.web")).on_click(cx.listener(|e, _, _, cx| {
+            .child(menu_item("tm-web", "globe", crate::settings::text("editor.search.the.web")).on_click(cx.listener(|e, _, _, cx| {
                 e.menu = None;
                 let q = e.core.selected_text();
                 open(cx, &web_search_url(&q));

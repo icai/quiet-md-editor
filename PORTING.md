@@ -16,7 +16,7 @@
 | `editor_theme` / `themes` / `theme` / `feishu_theme` | 排版与配色 token（quiet-md 的观感来源） |
 | `editor_ui` / `ui` | 菜单、浮层、提示条、图标（见下） |
 | `settings` | 语言枚举 + 文案入口 + 偏好读写（`Lang` / `text` / `label` / `prefs`） |
-| `i18n`（+ `i18n/<locale>.json`，25 种语言） | 运行期语言包（点号键 `quiet_md.*`）；查找顺序与打包落点见下 |
+| `i18n`（+ `i18n/<locale>.json`，25 种语言） | 运行期语言包（点号键 `editor.*`）；查找顺序与打包落点见下 |
 | `shortcuts` | 按键提示与绑定重建（`hint` / `pc_binding`） |
 | `input` / `highlight` / `clipboard` / `assets` | 输入法文本域、代码高亮、剪贴板、封面/公式字体资源 |
 | `editor/stats.rs` | 选区字数统计（从上游 `docinfo` 内联） |
@@ -127,14 +127,14 @@ gpui-pre = { path = "../../vendor/gpui-pre" }
 - 文件：`src/i18n/<locale>.json`，**locale 集合与主程序 `i18n/` 完全一致**（25 份：
   `da / de-CH / de / el / en / es / fi / fr / hi / hu / id / it / ja / ko / ms /
   nl / no / pt / ru / th / tr / uk / vi / zh-CN / zh-TW`）。键形如
-  `quiet_md.update.check`，值是该语言的文案；`zh-CN.json` 同时是「键 → 中文原文」
+  `editor.update.check`，值是该语言的文案；`zh-CN.json` 同时是「键 → 中文原文」
   字典。25 份语言包**全部是真实翻译**（无英文底稿占位），`zh-TW.json` 是按繁体
   台湾用词写的（文件 / 程式碼 / 影片 / 搜尋 等），不是简体拷贝；
 - **不编进二进制**：没有 `include_str!`；语言包缺失时界面回落原文（中文），
   `en.json` 也缺时英文界面退回中文，不会 panic；
 - 查找顺序：`QUIET_MD_I18N_DIR` → `<.app>/Contents/Resources/i18n/editor`
   → 仓库 `src/i18n/`；
-- 源码两种写法都支持：`crate::settings::text("quiet_md.update.check")`，或继续给
+- 源码两种写法都支持：`crate::settings::text("editor.update.check")`，或继续给
   中文原文（运行时用 `zh-CN.json` 反查出键）。后者留给数据驱动的文案 —— 块类型名、
   单位、按钮预设来自 `fdl_core` 的模型，改不成字面量键；
 - 转换范围：222 处 `text("中文")` 与 14 处 `tr("中文","English")` 改成了键；

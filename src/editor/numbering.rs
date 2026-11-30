@@ -26,17 +26,17 @@ impl Editor {
         if edit {
             let valid = parse_number(&self.number_field.read(cx).text, depth).is_some();
             panel = panel.w(px(240.)).p(px(8.)).flex().flex_col().gap(px(8.))
-                .child(div().text_size(px(14.)).child(crate::settings::text("quiet_md.start.at")))
+                .child(div().text_size(px(14.)).child(crate::settings::text("editor.start.at")))
                 .child(div().h(px(32.)).px(px(8.)).flex().items_center().border_1().border_color(Theme::primary()).rounded(px(4.)).child(self.number_field.clone()))
                 .child(div().id("ordered-number-confirm").h(px(32.)).flex().items_center().justify_center().rounded(px(4.))
                     .bg(if valid { Theme::primary() } else { Theme::fill_hover() })
-                    .text_color(if valid { gpui::white() } else { Theme::text_disabled() }).text_size(px(14.)).child(crate::settings::text("quiet_md.ok"))
+                    .text_color(if valid { gpui::white() } else { Theme::text_disabled() }).text_size(px(14.)).child(crate::settings::text("editor.ok"))
                     .when(valid, |d| d.cursor_pointer().on_mouse_down(MouseButton::Left, cx.listener(|e, _, w, cx| {
                         cx.stop_propagation(); e.submit_ordered_number(w, cx);
                     }))));
         } else {
             panel = panel.w(px(184.)).py(px(crate::editor_ui::MENU_PAD_Y));
-            for (i, label) in [crate::settings::text("quiet_md.continue.numbering"), crate::settings::text("quiet_md.start.new.list"), crate::settings::text("quiet_md.change.list.number")].into_iter().enumerate() {
+            for (i, label) in [crate::settings::text("editor.continue.numbering"), crate::settings::text("editor.start.new.list"), crate::settings::text("editor.change.list.number")].into_iter().enumerate() {
                 let enabled = match i { 0 => previous.is_some_and(|n| n != number), 1 => number != 1, _ => true };
                 panel = panel.child(div().id(("ordered-number-action", i)).h(px(crate::editor_ui::MENU_ROW_H)).mx(px(crate::editor_ui::MENU_INSET)).px(px(8.)).flex().items_center().rounded(px(crate::ui::ROW_RADIUS)).text_size(px(13.))
                     .text_color(if enabled { Theme::text() } else { Theme::text_disabled() }).child(label)

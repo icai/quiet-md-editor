@@ -80,7 +80,7 @@ fn layout(groups: Vec<(&'static str, Vec<&'static Emoji>, f32)>) -> Vec<Section>
 /// 最近 and the categories; one untitled section of results while searching.
 fn sections(query: &str) -> Vec<Section> {
     if query.is_empty() {
-        let mut g = vec![(crate::settings::text("quiet_md.recent"), emoji::frequent(), TITLE_H)];
+        let mut g = vec![(crate::settings::text("editor.recent"), emoji::frequent(), TITLE_H)];
         for (i, t) in emoji::CATEGORIES.iter().enumerate() {
             g.push((*t, emoji::category(i).iter().collect(), TITLE_H));
         }
@@ -372,7 +372,7 @@ impl Editor {
             .cursor_pointer()
             .hover(|s| s.bg(Theme::fill_hover()))
             .active(|s| s.bg(Theme::fill_pressed()))
-            .tip_above(crate::settings::text("quiet_md.random"), None)
+            .tip_above(crate::settings::text("editor.random"), None)
             .child(icon("shuffle", 18., Theme::icon()))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
             .on_click(cx.listener(move |ed, _, window, cx| ed.pick_emoji(target, emoji::random_pick(), false, window, cx)));
@@ -430,7 +430,7 @@ impl Editor {
             .when(tabs, |d| {
                 d.child(
                     div().flex_none().h(px(TABS_H)).pl(px(24.)).flex().child(
-                        div().pt(px(20.)).pb(px(12.)).text_size(px(13.)).line_height(px(22.)).font_weight(FontWeight::SEMIBOLD).text_color(Theme::primary()).child(crate::settings::text("quiet_md.emoji")),
+                        div().pt(px(20.)).pb(px(12.)).text_size(px(13.)).line_height(px(22.)).font_weight(FontWeight::SEMIBOLD).text_color(Theme::primary()).child(crate::settings::text("editor.emoji")),
                     ),
                 )
                 .child(
@@ -446,7 +446,7 @@ impl Editor {
                         .text_color(Theme::text_caption())
                         .cursor_pointer()
                         .hover(|s| s.bg(Theme::fill_hover()).text_color(Theme::text()))
-                        .child(crate::settings::text("quiet_md.remove"))
+                        .child(crate::settings::text("editor.remove"))
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                         .on_click(cx.listener(|ed, _, window, cx| {
                             ed.close_menu_focus(window, cx);

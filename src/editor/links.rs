@@ -239,7 +239,7 @@ impl Editor {
         let results = self.mention_results();
         let mut list = div().id("mention-list").max_h(px(366.)).overflow_y_scroll().track_scroll(&self.mention_scroll).py(px(crate::editor_ui::MENU_PAD_Y)).flex().flex_col();
         if results.is_empty() {
-            list = list.child(div().p(px(16.)).text_size(px(13.)).line_height(px(20.)).text_color(Theme::text_caption()).child(ui_text(crate::settings::text("quiet_md.no.results.try.another.search.term"))));
+            list = list.child(div().p(px(16.)).text_size(px(13.)).line_height(px(20.)).text_color(Theme::text_caption()).child(ui_text(crate::settings::text("editor.no.results.try.another.search.term"))));
         }
         for (k, d) in results.into_iter().enumerate() {
             let title = display_title(&d.title).to_string();
@@ -379,7 +379,7 @@ impl Editor {
             .id("refs-help")
             .ml(px(4.))
             .child(icon("circle-help", 14., Theme::icon()))
-            .tip_above(crate::settings::text("quiet_md.referenced.by.these.documents"), None);
+            .tip_above(crate::settings::text("editor.referenced.by.these.documents"), None);
         let close = div()
             .id("refs-hide")
             .size(px(24.))
@@ -391,7 +391,7 @@ impl Editor {
             .hover(|s| s.bg(Theme::fill_hover_strong()))
             .on_click(cx.listener(|_, _, _, cx| cx.emit(EditorEvent::HideRefs)))
             .child(icon("x", 16., Theme::icon()))
-            .tip_above(crate::settings::text("quiet_md.hide.references.2"), None);
+            .tip_above(crate::settings::text("editor.hide.references.2"), None);
         let tabs = div()
             .flex()
             .items_center()
@@ -399,14 +399,14 @@ impl Editor {
             .mr(px(20.))
             .border_b_1()
             .border_color(Theme::line_divider())
-            .child(div().flex().items_center().child(tab("refs-tab-back", crate::settings::text("quiet_md.backlinks"), nb, back, true).child(help)).child(tab("refs-tab-refs", crate::settings::text("quiet_md.links.from.this.document"), nr, !back, false)))
+            .child(div().flex().items_center().child(tab("refs-tab-back", crate::settings::text("editor.backlinks"), nb, back, true).child(help)).child(tab("refs-tab-refs", crate::settings::text("editor.links.from.this.document"), nr, !back, false)))
             .child(close);
         let mut list = div().py(px(12.)).pr(px(20.)).flex().flex_col();
         let docs = self.links.docs.clone();
         let font = window.text_style().font();
         let title_row = |id: String, row: usize, chevron: Option<bool>, cx: &mut Context<Self>| {
             let d = docs.iter().find(|d| d.id == id);
-            let name = d.map(|d| display_title(&d.title).to_string()).unwrap_or_else(|| crate::settings::text("quiet_md.this.document.was.deleted").into());
+            let name = d.map(|d| display_title(&d.title).to_string()).unwrap_or_else(|| crate::settings::text("editor.this.document.was.deleted").into());
             let glyph = if d.is_some_and(|d| d.folder) {
                 folder_avatar(16.).mr(px(4.)).into_any_element()
             } else {
@@ -447,7 +447,7 @@ impl Editor {
                                 cx.notify();
                             }))
                             .child(icon(if expanded { "triangle-down" } else { "triangle-right" }, 12., Theme::icon()))
-                            .tip_above(if expanded { crate::settings::text("quiet_md.collapse") } else { crate::settings::text("quiet_md.expand") }, None),
+                            .tip_above(if expanded { crate::settings::text("editor.collapse") } else { crate::settings::text("editor.expand") }, None),
                     )
                 })
                 .child(
@@ -481,7 +481,7 @@ impl Editor {
                     .text_size(px(13.))
                     .line_height(px(20.))
                     .text_color(Theme::text_caption())
-                    .child(ui_text(if back { crate::settings::text("quiet_md.no.backlinks.yet") } else { crate::settings::text("quiet_md.no.linked.documents.yet") })),
+                    .child(ui_text(if back { crate::settings::text("editor.no.backlinks.yet") } else { crate::settings::text("editor.no.linked.documents.yet") })),
             );
         } else if back {
             let backlinks = self.links.backlinks.clone();
@@ -549,7 +549,7 @@ impl Editor {
                         e.links.more[more_ix] = true;
                         cx.notify();
                     }))
-                    .child(ui_text(crate::settings::text("quiet_md.show.more"))),
+                    .child(ui_text(crate::settings::text("editor.show.more"))),
             );
         }
         // A quiet box: the light fill inside the note, crisp corners.

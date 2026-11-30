@@ -431,7 +431,7 @@ impl R<'_> {
                             .line_height(px(24.))
                             .cursor_pointer()
                             .hover(|s| s.bg(Theme::fill_hover()))
-                            .tip_above(crate::settings::text("quiet_md.click.to.change.icon"), None)
+                            .tip_above(crate::settings::text("editor.click.to.change.icon"), None)
                             .child(emoji.clone())
                             .on_mouse_down(
                                 MouseButton::Left,
@@ -604,7 +604,7 @@ impl R<'_> {
                 .justify_center()
                 .cursor_pointer()
                 .child(fold_triangle(turn, Theme::icon()))
-                .tip_above(if b.folded { crate::settings::text("quiet_md.expand") } else { crate::settings::text("quiet_md.collapse") }, None)
+                .tip_above(if b.folded { crate::settings::text("editor.expand") } else { crate::settings::text("editor.collapse") }, None)
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(move |e, _, window, cx| {
@@ -1005,7 +1005,7 @@ impl R<'_> {
                                 d.child(
                                     header_btn("code-wrap")
                                         .child(icon("wrap-text", 14., Theme::icon()))
-                                        .child(if wrap { crate::settings::text("quiet_md.unwrap.lines") } else { crate::settings::text("quiet_md.wrap.lines") })
+                                        .child(if wrap { crate::settings::text("editor.unwrap.lines") } else { crate::settings::text("editor.wrap.lines") })
                                         .child(sep(-3.))
                                         .on_mouse_down(
                                             MouseButton::Left,
@@ -1025,7 +1025,7 @@ impl R<'_> {
                             .child(
                                 header_btn("code-copy")
                                     .child(icon("copy", 14., Theme::icon()))
-                                    .child(crate::settings::text("quiet_md.copy.2"))
+                                    .child(crate::settings::text("editor.copy.2"))
                                     .on_mouse_down(
                                         MouseButton::Left,
                                         cx.listener(move |_, _, _, cx| {
@@ -1229,7 +1229,7 @@ impl Editor {
                             .flex()
                             .items_start()
                             .children(self.doc_icon_el(cx))
-                            .child(div().flex_1().min_w_0().child(r.text_el(TITLE, &self.core.doc.title, spec, Align::Left, Some(crate::settings::text("quiet_md.enter.a.title").into())))),
+                            .child(div().flex_1().min_w_0().child(r.text_el(TITLE, &self.core.doc.title, spec, Align::Left, Some(crate::settings::text("editor.enter.a.title").into())))),
                     )
                     .into_any_element()
             }
@@ -1831,7 +1831,7 @@ pub(super) fn block_feishu(&self, b: &Block, siblings: &[Block], idx: usize, env
                             .line_height(px(24.))
                             .cursor_pointer()
                             .hover(|s| s.bg(Theme::fill_hover()))
-                            .tip_above(crate::settings::text("quiet_md.click.to.change.icon"), None)
+                            .tip_above(crate::settings::text("editor.click.to.change.icon"), None)
                             .child(SharedString::from(emoji.clone()))
                             .on_mouse_down(
                                 MouseButton::Left,
@@ -2283,7 +2283,7 @@ fn code_block_feishu(&self, b: &Block, lang: &str, wrap: bool, cx: &mut Context<
                                 d.child(
                                     header_btn("code-wrap")
                                         .child(icon("wrap-text", 16., Theme::icon()))
-                                        .child(if wrap { crate::settings::text("quiet_md.unwrap.lines") } else { crate::settings::text("quiet_md.wrap.lines") })
+                                        .child(if wrap { crate::settings::text("editor.unwrap.lines") } else { crate::settings::text("editor.wrap.lines") })
                                         .child(sep(-9.))
                                         .on_mouse_down(
                                             MouseButton::Left,
@@ -2303,7 +2303,7 @@ fn code_block_feishu(&self, b: &Block, lang: &str, wrap: bool, cx: &mut Context<
                             .child(
                                 header_btn("code-copy")
                                     .child(icon("copy", 16., Theme::icon()))
-                                    .child(crate::settings::text("quiet_md.copy.2"))
+                                    .child(crate::settings::text("editor.copy.2"))
                                     .on_mouse_down(
                                         MouseButton::Left,
                                         cx.listener(move |_, _, _, cx| {

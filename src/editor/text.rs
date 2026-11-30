@@ -363,7 +363,7 @@ fn doc_geom(ix: usize, l: &crate::model::InlineDocLink, spec: &TextSpec, row_w: 
     let deleted = live.is_none();
     let (title, emoji) = match live {
         Some((t, e)) => (crate::settings::display_title(&t).to_string(), e),
-        None => (crate::settings::text("quiet_md.this.document.was.deleted").to_string(), None),
+        None => (crate::settings::text("editor.this.document.was.deleted").to_string(), None),
     };
     let font = Font {
         family: theme::UI_FONT.into(),
@@ -510,7 +510,7 @@ fn eq_geom(ix: usize, src: &str, fs: f32, row_w: f32, color: Hsla, eqno: u32, wi
         // `.equation-block-placeholder` / `-error-placeholder`: 14px/20px,
         // padding 3px 8px; the error text has margin-left 4 after the icon.
         let error = parsed.is_some();
-        let (label, tc) = if error { (crate::settings::text("quiet_md.invalid.equation"), Theme::text()) } else { (crate::settings::text("quiet_md.add.latex.equation"), Theme::text_caption()) };
+        let (label, tc) = if error { (crate::settings::text("editor.invalid.equation"), Theme::text()) } else { (crate::settings::text("editor.add.latex.equation"), Theme::text_caption()) };
         let font = Font {
             family: theme::UI_FONT.into(),
             features: FontFeatures::default(),

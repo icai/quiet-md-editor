@@ -84,7 +84,7 @@ pub fn windows_keys(s: &str) -> String {
 }
 
 fn first_group_hint() -> &'static str {
-    if cfg!(not(target_os = "macos")) { crate::settings::text("quiet_md.start.with.ctrl.or.alt") } else { crate::settings::text("quiet_md.start.with.or") }
+    if cfg!(not(target_os = "macos")) { crate::settings::text("editor.start.with.ctrl.or.alt") } else { crate::settings::text("editor.start.with.or") }
 }
 
 /// A UI label's keys for this platform: `windows_keys` on non-macOS platforms (cached,

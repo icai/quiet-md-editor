@@ -194,7 +194,7 @@ impl Editor {
     }
 
     fn upload_cover(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let rx = cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: false, prompt: Some(crate::settings::text("quiet_md.upload.image").into()) });
+        let rx = cx.prompt_for_paths(PathPromptOptions { files: true, directories: false, multiple: false, prompt: Some(crate::settings::text("editor.upload.image").into()) });
         cx.spawn_in(window, async move |this, cx| {
             if let Ok(Ok(Some(paths))) = rx.await
                 && let Some(p) = paths.into_iter().next()
@@ -279,12 +279,12 @@ impl Editor {
                 .flex()
                 // A Markdown file has neither.
                 .when(doc.icon.is_none() && !self.markdown, |d| {
-                    d.child(meta_entry("add-doc-icon", "smile-plus", crate::settings::text("quiet_md.add.icon")).on_click(cx.listener(|e, _, window, cx| e.add_doc_icon(window, cx))))
+                    d.child(meta_entry("add-doc-icon", "smile-plus", crate::settings::text("editor.add.icon")).on_click(cx.listener(|e, _, window, cx| e.add_doc_icon(window, cx))))
                 })
-                .when(doc.cover.is_none() && !self.markdown, |d| d.child(meta_entry("add-doc-cover", "image", crate::settings::text("quiet_md.add.cover")).relative()
+                .when(doc.cover.is_none() && !self.markdown, |d| d.child(meta_entry("add-doc-cover", "image", crate::settings::text("editor.add.cover")).relative()
                     .child({ let bounds = self.cover_ui.edit_bounds.clone(); canvas(move |b, _, _| bounds.set(Some(b)), |_, _, _, _| {}).absolute().inset_0() })
                     .on_click(cx.listener(|e, _, _, cx| e.add_cover(cx)))))
-                .when(self.info.hidden, |d| d.child(meta_entry("show-doc-info", "doc-info", crate::settings::text("quiet_md.show.document.information")).on_click(cx.listener(|e, _, _, cx| e.show_info(cx)))))
+                .when(self.info.hidden, |d| d.child(meta_entry("show-doc-info", "doc-info", crate::settings::text("editor.show.document.information")).on_click(cx.listener(|e, _, _, cx| e.show_info(cx)))))
                 .into_any_element(),
         )
     }
@@ -316,7 +316,7 @@ impl Editor {
                     d.cursor_pointer()
                         .when(open, |d| d.bg(Theme::fill_hover()))
                         .hover(|s| s.bg(Theme::fill_hover()))
-                        .when(!open, |d| d.tip(crate::settings::text("quiet_md.change.icon"), None))
+                        .when(!open, |d| d.tip(crate::settings::text("editor.change.icon"), None))
                         .on_mouse_down(
                             MouseButton::Left,
                             cx.listener(|e, _, window, cx| {
@@ -354,10 +354,10 @@ impl Editor {
             .when(drag.is_none() && !menu_open, |d| d.opacity(0.).group_hover("doc-cover", |s| s.opacity(1.)))
             .map(|d| match drag {
                 Some(_) => d
-                    .child(toolbar_button("cover-cancel", crate::settings::text("quiet_md.cancel"), false).on_click(cx.listener(|e, _, _, cx| e.finish_cover_drag(false, cx))))
-                    .child(toolbar_button("cover-confirm", crate::settings::text("quiet_md.confirm"), true).on_click(cx.listener(|e, _, _, cx| e.finish_cover_drag(true, cx)))),
+                    .child(toolbar_button("cover-cancel", crate::settings::text("editor.cancel"), false).on_click(cx.listener(|e, _, _, cx| e.finish_cover_drag(false, cx))))
+                    .child(toolbar_button("cover-confirm", crate::settings::text("editor.confirm"), true).on_click(cx.listener(|e, _, _, cx| e.finish_cover_drag(true, cx)))),
                 None => d.child(
-                    toolbar_button("cover-edit", crate::settings::text("quiet_md.edit.cover"), false)
+                    toolbar_button("cover-edit", crate::settings::text("editor.edit.cover"), false)
                         .child(canvas(move |b, _, _| record.set(Some(b)), |_, _, _, _| {}).absolute().inset_0())
                         .on_click(cx.listener(move |e, _, _, cx| e.open_cover_menu((!menu_open).then_some(Menu::CoverEdit), cx))),
                 ),
@@ -373,7 +373,7 @@ impl Editor {
                     .text_size(px(12.))
                     .line_height(px(18.))
                     .text_color(gpui::white())
-                    .child(crate::settings::text("quiet_md.drag.to.reposition.the.image")),
+                    .child(crate::settings::text("editor.drag.to.reposition.the.image")),
             )
         });
         Some(
@@ -433,9 +433,9 @@ impl Editor {
             .occlude()
             .py(px(crate::editor_ui::MENU_PAD_Y))
             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-            .child(item("cover-pick", "image", crate::settings::text("quiet_md.choose.image")).on_click(cx.listener(|e, _, _, cx| e.open_cover_menu(Some(Menu::CoverPick), cx))))
-            .when(loaded, |d| d.child(item("cover-move", "move", crate::settings::text("quiet_md.reposition.image")).on_click(cx.listener(|e, _, _, cx| e.start_cover_drag(cx)))))
-            .child(item("cover-remove", "trash-2", crate::settings::text("quiet_md.remove.cover")).on_click(cx.listener(|e, _, _, cx| {
+            .child(item("cover-pick", "image", crate::settings::text("editor.choose.image")).on_click(cx.listener(|e, _, _, cx| e.open_cover_menu(Some(Menu::CoverPick), cx))))
+            .when(loaded, |d| d.child(item("cover-move", "move", crate::settings::text("editor.reposition.image")).on_click(cx.listener(|e, _, _, cx| e.start_cover_drag(cx)))))
+            .child(item("cover-remove", "trash-2", crate::settings::text("editor.remove.cover")).on_click(cx.listener(|e, _, _, cx| {
                 e.menu = None;
                 e.set_cover(None, cx);
             })));
@@ -468,14 +468,14 @@ impl Editor {
             .border_color(Theme::line_divider())
             .text_size(px(13.))
             .text_color(Theme::text())
-            .child(div().h_full().flex().items_center().child(crate::settings::text("quiet_md.choose.image")))
+            .child(div().h_full().flex().items_center().child(crate::settings::text("editor.choose.image")))
             .child(
                 div()
                     .h_full()
                     .flex()
                     .items_center()
                     .text_color(Theme::text_caption())
-                    .child(action("cover-panel-remove").child(crate::settings::text("quiet_md.remove")).on_click(cx.listener(|e, _, _, cx| {
+                    .child(action("cover-panel-remove").child(crate::settings::text("editor.remove")).on_click(cx.listener(|e, _, _, cx| {
                         e.menu = None;
                         e.set_cover(None, cx);
                     }))),
@@ -504,7 +504,7 @@ impl Editor {
                         .active(|s| s.bg(theme::accent_active()))
                         .text_color(gpui::white())
                         .cursor_pointer()
-                        .child(crate::settings::text("quiet_md.upload.image"))
+                        .child(crate::settings::text("editor.upload.image"))
                         .on_click(cx.listener(|e, _, window, cx| {
                             e.menu = None;
                             e.upload_cover(window, cx);
@@ -517,7 +517,7 @@ impl Editor {
                         .text_size(px(12.))
                         .line_height(px(20.))
                         .text_color(Theme::text_caption())
-                        .child(crate::settings::text("quiet_md.for.best.results.use.a.2.000.400.image")),
+                        .child(crate::settings::text("editor.for.best.results.use.a.2.000.400.image")),
                 )
                 .into_any_element();
         // The second-level panel: white, hairline, radius 12, the panel drop.

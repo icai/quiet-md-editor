@@ -4,13 +4,13 @@
 //! 运行时读；缺键时回落到英文，再不行就显示键本身。**不编进二进制** ——
 //! 语言包可以单独发、单独改，重发一个 zip 就够。
 //!
-//! 键形如 `quiet_md.update.check`，值就是该语言的文案；中文那份（`zh-CN.json`）
+//! 键形如 `editor.update.check`，值就是该语言的文案；中文那份（`zh-CN.json`）
 //! 同时是「键 → 中文原文」的字典。25 份语言包与主程序 `i18n/` 的 locale 同名
 //! （`zh-CN` / `zh-TW` / `de-CH` …），其中 ja/ko/es 是认真翻过的，其余语言先放
 //! 英文底稿，等有人翻再替换。
 //!
 //! 源码里既可以直接写键
-//! （`crate::settings::text("quiet_md.update.check")`），也可以继续写中文原文
+//! （`crate::settings::text("editor.update.check")`），也可以继续写中文原文
 //! （运行时用 `zh-CN.json` 反查出键）—— 后者留给数据驱动的文案：块类型名、
 //! 单位、按钮预设等是从 `fdl_core` 的模型里来的，改不成字面量键。
 //!

@@ -368,7 +368,7 @@ impl Editor {
                 icon(if pinned { "catalogue-collapse" } else { "catalogue-list" }, 18., Theme::icon())
                     .group_hover("cat-pin", |s| s.text_color(Theme::primary())),
             )
-            .tip_label(if pinned { crate::settings::text("quiet_md.hide.table.of.contents") } else { crate::settings::text("quiet_md.show.table.of.contents") }.into(), TipSide::Above)
+            .tip_label(if pinned { crate::settings::text("editor.hide.table.of.contents") } else { crate::settings::text("editor.show.table.of.contents") }.into(), TipSide::Above)
             .on_click(cx.listener(move |ed, _, _, cx| ed.set_cat_pinned(!pinned, cx)));
 
         let list_w = match mode {
