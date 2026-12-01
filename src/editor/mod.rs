@@ -5,7 +5,7 @@ mod catalogue;
 pub(crate) use catalogue::PAD_EMBEDDED;
 mod countdown;
 mod cover;
-pub use fdl_core::editor::core;
+pub use crate::fdl_core::fdl_editor::core;
 mod drag;
 pub mod emoji;
 mod emoji_picker;
@@ -29,7 +29,7 @@ pub(crate) use render::equation_numbers;
 mod stats;
 mod subpages;
 pub mod table;
-pub use fdl_core::editor::table_ops;
+pub use crate::fdl_core::fdl_editor::table_ops;
 pub mod text;
 pub mod view;
 

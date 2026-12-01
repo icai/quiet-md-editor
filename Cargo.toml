@@ -10,10 +10,10 @@ repository = "https://github.com/icai/quiet-md-editor"
 homepage = "https://reminder.w3cub.com/"
 keywords = ["markdown", "editor", "gpui", "wysiwyg"]
 categories = ["gui", "text-editors"]
-publish = false
+publish = true
 
-# 本 crate 设计为 workspace 成员使用：gpui-pre 的 [patch.crates-io] 与
-# fdl_core 的 path 依赖由宿主 workspace 提供，详见 README.md / PORTING.md。
+# fdl_core 已内联进 src/fdl_core；GPUI 依赖走 crates.io 的 gpui-pre-ext。
+# 宿主 workspace 通过 [patch.crates-io] 把 gpui-pre-ext 指回同一份 fork。
 
 # 上游是 bin crate（`src/main.rs` 里声明模块），这里改成 lib，模块清单见 src/lib.rs。
 [lib]
@@ -24,10 +24,7 @@ path = "src/lib.rs"
 # 关键兼容点：上游写的是 `use gpui::…`，这里把 gpui-pre 重命名成 gpui，
 # 源码一行不用改，同时与宿主的 gpui-kit 0.10.0 共用同一份 gpui-pre 0.3.12
 # （同一个窗口/文本系统运行时，不是两套 GUI）。
-gpui = { package = "gpui-pre", version = "=0.3.12" }
-# 已在 Reminder 里 vendor 的文档引擎，版本与上游一致（0.1.7）。
-fdl_core = { path = "../../vendor/fdl_core" }
-
+gpui = { package = "gpui-pre-ext", version = "=0.3.12" }
 anyhow = { workspace = true }
 async-lock = "3.4"
 # 与宿主统一到 workspace 的 dirs 6，避免同时编进 dirs 6/7 与两份 dirs-sys。
@@ -35,6 +32,10 @@ dirs = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 unicode-segmentation = "1"
+# fdl_core 内联后接管的依赖
+html5ever = "0.27"
+markup5ever_rcdom = "0.3"
+unicode-width = "0.2.2"
 uuid = { workspace = true }
 image = { version = "0.25", default-features = false, features = ["png", "tiff"] }
 rustc-hash = "2"

@@ -27,7 +27,14 @@ pub(crate) const APP_ID: &str = "com.s1dashu.quietmd";
 // 上游把这几项以 `use` 引到 crate 根，子模块通过 `crate::model` / `crate::store`
 // / `crate::time` 等路径访问；bin crate 里 `use` 在 crate 根对整棵树可见，
 // 改成 lib 后必须显式 `pub(crate) use` 才能保持同样的解析结果。
-pub(crate) use fdl_core::{docxml, lang, markdown, model, palette, paste, store, time};
+// fdl_core 已内联为本 crate 的私有模块；上游源码里的 `crate::model` 等路径
+// 由下面的 crate 根 re-export 解析，只有与编辑器 UI 同名的 `editor` 改名为
+// `fdl_editor`（上游 5 处引用已同步改写）。
+#[allow(dead_code, unused_imports)]
+pub(crate) mod fdl_core;
+pub(crate) use fdl_core::{
+    data_images, docxml, emoji, fdl_editor, lang, markdown, model, palette, paste, store, time,
+};
 
 pub mod assets;
 pub mod clipboard;

@@ -3,6 +3,13 @@
 上游：[Quiet.md](https://github.com/s1dashu/quiet-md) 最新源码（`crates/core` 0.1.11）的 `src/`（MIT）。
 本地参考副本：`/Users/terry/nuecms-workspace/quiet-md-main`。
 
+> 当前状态（2026-12-01）：`fdl_core` 已内联到 `src/fdl_core/`，不再作为独立 crate
+> 依赖；上游源码里与编辑器 UI 同名的 `editor` 模块改名为 `fdl_editor`（5 处
+> `crate::editor` 引用同步改写），其余 `crate::model` 等路径通过 crate 根
+> re-export 解析。GPUI 依赖改用 crates.io 上的 `gpui-pre-ext`（同一份 fork 的
+> 新包名）；宿主 workspace 用 `vendor/gpui-pre-ext` 的 shim 保证它与 gpui-kit
+> 仍指向同一份 `vendor/gpui-pre`，避免两套 GUI 运行时。
+
 ## 定位
 
 只保留 **quiet-md 的编辑/渲染层**，宿主外壳全部剪掉，结构对齐
