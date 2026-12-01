@@ -18,7 +18,6 @@ Rust + GPUI 编写，没有 WebView、没有 JavaScript 运行时，数据只留
 - 官网：[https://reminder.w3cub.com/](https://reminder.w3cub.com/)
 - App Store：[https://apps.apple.com/app/id6776577400](https://apps.apple.com/app/id6776577400)
 - GitHub Releases（macOS 安装包）：[https://github.com/petreminder/reminder/releases](https://github.com/petreminder/reminder/releases)
-- 宿主工程：[https://github.com/icai/reminder-gpui](https://github.com/icai/reminder-gpui)
 
 ## 能力
 
@@ -59,7 +58,6 @@ quiet_md_editor::embed::set_accent((light.base, light.hover), (dark.base, dark.h
 
 > 本 crate 没有独立的 `main`；单独 `cargo build` 需要先把它放进一个提供了
 > `workspace.dependencies`、`fdl_core` 与 `gpui-pre` patch 的 workspace。
-> 参考宿主工程 [reminder-gpui](https://github.com/icai/reminder-gpui)。
 
 ## 与上游的关系
 
