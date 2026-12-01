@@ -1,2 +1,2 @@
-# 迁移期它是独立工作区（自带 [workspace]），target 不跟随根目录的忽略规则。
 /target/
+.DS_Store

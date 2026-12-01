@@ -2,12 +2,18 @@
 name = "quiet-md-editor"
 version = "0.1.0"
 edition = "2024"
-description = "quiet-md 的编辑器渲染层，移植成可嵌入 Reminder 的库（上游 Quiet.md 0.1.7，MIT）"
+description = "Quiet.md's block Markdown editor / renderer as an embeddable GPUI library — used by Reminder"
 license = "MIT"
+authors = ["icai", "s1dashu"]
+readme = "README.md"
+repository = "https://github.com/icai/quiet-md-editor"
+homepage = "https://reminder.w3cub.com/"
+keywords = ["markdown", "editor", "gpui", "wysiwyg"]
+categories = ["gui", "text-editors"]
 publish = false
 
-# 已并入根 workspace（成员）。gpui-pre 的 [patch.crates-io] 在根 Cargo.toml，
-# 这样宿主 gpui-kit 与本 crate 链接的是同一份 gpui-pre。
+# 本 crate 设计为 workspace 成员使用：gpui-pre 的 [patch.crates-io] 与
+# fdl_core 的 path 依赖由宿主 workspace 提供，详见 README.md / PORTING.md。
 
 # 上游是 bin crate（`src/main.rs` 里声明模块），这里改成 lib，模块清单见 src/lib.rs。
 [lib]
