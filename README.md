@@ -1,5 +1,11 @@
 # quiet-md-editor
 
+[![crates.io](https://img.shields.io/crates/v/quiet-md-editor.svg)](https://crates.io/crates/quiet-md-editor)
+[![docs.rs](https://docs.rs/quiet-md-editor/badge.svg)](https://docs.rs/quiet-md-editor)
+[![crates.io downloads](https://img.shields.io/crates/d/quiet-md-editor.svg)](https://crates.io/crates/quiet-md-editor)
+[![license](https://img.shields.io/crates/l/quiet-md-editor.svg)](LICENSE)
+[![built for Reminder](https://img.shields.io/badge/built%20for-Reminder-orange)](https://reminder.w3cub.com/)
+
 The block Markdown editing and rendering layer from
 [Quiet.md](https://github.com/s1dashu/quiet-md), extracted into an embeddable
 [GPUI](https://gpui.rs) library. It powers the notes editor in Reminder.
